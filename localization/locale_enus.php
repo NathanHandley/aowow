@@ -1357,7 +1357,7 @@ $lang = array(
             "Eastern Kingdoms",         "Kalimdor",                 "Dungeons",                 "Raids",                    "Unused",                   null,
             "Battlegrounds",            null,                       "Outland",                  "Arenas",                   "Northrend",
             // EQWOW: EverQuest continents (categories = continent map ids)
-            895 => "Antonica",          896 => "Odus",              897 => "Faydwer",           898 => "Kunark",            899 => "Velious",
+            895 => "Antonica",          896 => "Odus",              897 => "Faydwer",           898 => "Kunark",            899 => "Velious",           891 => "Luclin",
             // ROWOW: Ragnarok Online maps (Game::RO_ZONE_CAT_WORLD / RO_ZONE_CAT_INDOORS)
             2453 => "Midgard",          1500 => "Midgard Dungeons & Interiors"
         )
@@ -1479,6 +1479,16 @@ $lang = array(
                  5168 => "Plane of Mischief", 5197 => "Siren's Grotto", 5199 => "Skyshrine", 5200 => "Sleeper's Tomb",
                  5209 => "Temple of Veeshan", 5142 => "The Great Divide", 5210 => "Thurgadin", 5140 => "Tower of Frozen Shadow",
                  5217 => "Velketor's Labyrinth", 5219 => "Wakening Land", 5222 => "Western Wastes"
+            ),
+            891 => array( "Luclin",
+                 5550 => "Acrylia Caverns", 5573 => "Akheva Ruins", 5549 => "Echo Caverns", 5559 => "Grieg's End",
+                 5563 => "Grimling Forest", 5562 => "Hollowshade Moor", 5574 => "Jaggedpine Forest", 5556 => "Katta Castellum",
+                 5564 => "Marus Seru", 5565 => "Mons Letalis", 5557 => "Netherbian Lair", 5548 => "Nexus",
+                 5555 => "Sanctus Seru", 5571 => "Scarlet Desert", 5561 => "Shadeweaver's Thicket", 5547 => "Shadow Haven",
+                 5558 => "Ssraeshza Temple", 5599 => "The Bazaar", 5551 => "The City of Shar Vahl", 5570 => "The Dawnshroud Peaks",
+                 5560 => "The Deep", 5553 => "The Fungus Grove", 5567 => "The Grey", 5569 => "The Maiden's Eye",
+                 5552 => "The Paludal Caverns", 5568 => "The Tenebrous Mountains", 5572 => "The Umbral Plains", 5566 => "Twilight",
+                 5554 => "Vex Thal"
             ),
             1 => array( "Kalimdor",
                    14 => "Durotar",                         15 => "Dustwallow Marsh",                16 => "Azshara",                         17 => "The Barrens",                    141 => "Teldrassil",
