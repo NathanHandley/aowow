@@ -4524,6 +4524,10 @@ var LANG = {
         increasesrepwith:    "Increases reputation with...",
         decreasesrepwith:    "Decreases reputation with...",
 
+        sepragnarok:         "Ragnarok Online",     // MergedWorlds: experience on kill, at the server's rates
+        robaseexp:           "RO base experience",
+        rojobexp:            "RO job experience",
+
         sepgossipoptions:    "Gossip options",
         auctioneer:          "Auctioneer",
         banker:              "Banker",

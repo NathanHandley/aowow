@@ -352,6 +352,51 @@ class Ragnarok
         return $has;
     }
 
+    /*
+        Monster experience on kill (MergedWorlds 2026-11-15).  As ROWOW_Status.cpp's mob death and ROWOW_MobSkill.cpp's MVP reward: mob_db's BaseExp, JobExp
+        and MvpExp (mod_rowow_db_mob, where the converter has baked in its job experience curve) at base_exp_rate, job_exp_rate and mvp_exp_rate.  The
+        whole of it for a lone killer; party sharing, the attacker bonus and the killer's own exp bonuses aside.
+    */
+
+    // [creature template id => ['base' => n, 'job' => n, 'mvp' => n]] of the given creatures (null: all RO monsters)
+    public static function creatureExp(?array $creatureIds = null) : array
+    {
+        if (($creatureIds !== null && !$creatureIds) || !self::hasMobData())
+            return [];
+
+        $rates = ['base_exp_rate' => 100, 'job_exp_rate' => 100, 'mvp_exp_rate' => 100];
+        if (DB::World()->selectCell('SHOW TABLES LIKE ?', 'mod_rowow_db_battle_config'))
+            foreach (DB::World()->select('SELECT `Key` AS "k", `Value` AS "v" FROM mod_rowow_db_battle_config WHERE `Key` IN (?a) ORDER BY `RowIndex`', array_keys($rates)) as $r)
+                $rates[$r['k']] = intval(trim((string)$r['v']), 0);
+
+        $out = [];
+        $rows = DB::World()->select(
+           'SELECT cm.`CreatureTemplateID` AS "id", IFNULL(m.`BaseExp`, 0) AS "base", IFNULL(m.`JobExp`, 0) AS "job", IFNULL(m.`MvpExp`, 0) AS "mvp"
+            FROM mod_rowow_creature_mob cm JOIN mod_rowow_db_mob m ON m.`Id` = cm.`MobID`
+            WHERE 1 { AND cm.`CreatureTemplateID` IN (?a) }',
+            $creatureIds ? array_values($creatureIds) : DBSIMPLE_SKIP
+        );
+        foreach ($rows as $r)
+            $out[$r['id']] = array(
+                'base' => intdiv(max(0, (int)$r['base']) * $rates['base_exp_rate'], 100),
+                'job'  => intdiv(max(0, (int)$r['job'])  * $rates['job_exp_rate'],  100),
+                'mvp'  => intdiv(max(0, (int)$r['mvp'])  * $rates['mvp_exp_rate'],  100)
+            );
+
+        return $out;
+    }
+
+    // creature template ids of the RO monsters whose experience on kill ('base' or 'job') compares to $value by $op ('>', '>=', '=', '<=', '<')
+    public static function creaturesByExp(string $kind, string $op, int $value) : array
+    {
+        $ids = [];
+        foreach (self::creatureExp() as $id => $exp)
+            if (match ($op) { '>' => $exp[$kind] > $value, '>=' => $exp[$kind] >= $value, '=' => $exp[$kind] == $value, '<=' => $exp[$kind] <= $value, '<' => $exp[$kind] < $value, default => false })
+                $ids[] = $id;
+
+        return $ids;
+    }
+
     // the drops.conf values the drops use, rAthena's defaults (ROWOW.h ROWOWBattleConfig) unless mod_rowow_db_battle_config sets them
     public static function dropConfig() : array
     {

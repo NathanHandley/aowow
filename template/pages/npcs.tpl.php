@@ -75,6 +75,20 @@ endforeach;
                                     </td>
                                 </tr></table>
                             </td>
+                        </tr><tr>
+                            <!-- MergedWorlds: filter by game of origin, as items' (EverQuest / Ragnarok Online creature id ranges) -->
+                            <td class="padded"><?=Lang::item('itemOrigin').Lang::main('colon'); ?></td>
+                            <td class="padded" colspan="2">
+                                &nbsp;<select name="eqi">
+                                    <option></option>
+<?php
+foreach (Lang::item('eqOrigin') as $k => $str):
+    if ($str):
+        echo '                                    <option value="'.$k.'"'.(isset($f['eqi']) && $k == $f['eqi'] ? ' selected' : null).'>'.$str."</option>\n";
+    endif;
+endforeach;
+?>
+                                </select></td>
                         </tr>
                     </table>
 

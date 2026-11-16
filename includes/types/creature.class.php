@@ -180,6 +180,8 @@ class CreatureList extends BaseType
             );
         }
 
+        // MergedWorlds: RO monsters' experience on kill, for the Ragnarok base / job experience columns (filter criteria 45, 46)
+        $roExp = $this->getFoundIDs() ? Ragnarok::creatureExp(array_values(array_filter($this->getFoundIDs(), fn($id) => $id >= Game::RO_CREATURE_ID_MIN && $id <= Game::RO_CREATURE_ID_MAX))) : [];
 
         foreach ($this->iterate() as $__)
         {
@@ -223,6 +225,12 @@ class CreatureList extends BaseType
                     'react'          => [$this->curTpl['A'], $this->curTpl['H']],
                 );
 
+
+                if (isset($roExp[$this->id]))               // MergedWorlds
+                {
+                    $data[$this->id]['robaseexp'] = $roExp[$this->id]['base'];
+                    $data[$this->id]['rojobexp']  = $roExp[$this->id]['job'];
+                }
 
                 if ($this->getField('startsQuests'))
                     $data[$this->id]['hasQuests'] = 1;
@@ -325,11 +333,13 @@ class CreatureListFilter extends Filter
         41 => [parent::CR_NYI_PH,   1,                   null                                  ], // haslocation [yn] [staff]
         42 => [parent::CR_CALLBACK, 'cbReputation',      '>',                       null       ], // increasesrepwith [enum]
         43 => [parent::CR_CALLBACK, 'cbReputation',      '<',                       null       ], // decreasesrepwith [enum]
-        44 => [parent::CR_CALLBACK, 'cbSpecialSkinLoot', NPC_TYPEFLAG_ENGINEERLOOT, null       ]  // salvageable [yn]
+        44 => [parent::CR_CALLBACK, 'cbSpecialSkinLoot', NPC_TYPEFLAG_ENGINEERLOOT, null       ], // salvageable [yn]
+        45 => [parent::CR_CALLBACK, 'cbRoExp',           'base',                    null       ], // MergedWorlds: robaseexp [num] (RO base experience on kill)
+        46 => [parent::CR_CALLBACK, 'cbRoExp',           'job',                     null       ]  // MergedWorlds: rojobexp [num] (RO job experience on kill)
     );
 
     protected $inputFields = array(
-        'cr'    => [parent::V_LIST,     [[1, 3],[5, 12], 15, 16, [18, 25], [27, 29], [31, 35], 37, 38, [40, 44]], true ], // criteria ids
+        'cr'    => [parent::V_LIST,     [[1, 3],[5, 12], 15, 16, [18, 25], [27, 29], [31, 35], 37, 38, [40, 46]], true ], // criteria ids
         'crs'   => [parent::V_LIST,     [parent::ENUM_NONE, parent::ENUM_ANY, [0, 99999]],                        true ], // criteria operators (ROWOW: was 9999, RO zone ids are 10000+)
         'crv'   => [parent::V_REGEX,    parent::PATTERN_CRV,                                                      true ], // criteria values - only printable chars, no delimiter
         'na'    => [parent::V_REGEX,    parent::PATTERN_NAME,                                                     false], // name / subname - only printable chars, no delimiter
@@ -340,7 +350,8 @@ class CreatureListFilter extends Filter
         'maxle' => [parent::V_RANGE,    [1, 99],                                                                  false], // max level [int]
         'cl'    => [parent::V_RANGE,    [0, 4],                                                                   true ], // classification [list]
         'ra'    => [parent::V_LIST,     [-1, 0, 1],                                                               false], // react alliance [int]
-        'rh'    => [parent::V_LIST,     [-1, 0, 1],                                                               false]  // react horde [int]
+        'rh'    => [parent::V_LIST,     [-1, 0, 1],                                                               false], // react horde [int]
+        'eqi'   => [parent::V_LIST,     [1, 2, 3, 4],                                                             false]  // MergedWorlds: game of origin, as items' (1 EverQuest, 2 WoW, 3 Ragnarok Online, 4 WoW and EverQuest, unset: all)
     );
 
     protected function createSQLForValues()
@@ -385,7 +396,39 @@ class CreatureListFilter extends Filter
         if (isset($_v['rh']))
             $parts[] = ['ft.H', $_v['rh']];
 
+        // MergedWorlds: game of origin - EverQuest creatures occupy the CreatureTemplateIDMin/Max range of mod_everquest_systemconfigs, Ragnarok Online
+        // creatures Game::RO_CREATURE_ID_MIN/MAX; World of Warcraft is the rest.  Each choice is one part ('ma' ORs the parts)
+        if (isset($_v['eqi']))
+        {
+            $eq = Game::eqCreatureIdRange();
+            $ro = [Game::RO_CREATURE_ID_MIN, Game::RO_CREATURE_ID_MAX];
+            $in    = fn($r) => ['AND', ['ct.id', $r[0], '>='], ['ct.id', $r[1], '<=']];
+            $notIn = fn($r) => ['OR', ['ct.id', $r[0], '<'], ['ct.id', $r[1], '>']];
+            if ($_v['eqi'] == 1)                            // EverQuest
+                $parts[] = $eq ? $in($eq) : ['ct.id', 0];
+            else if ($_v['eqi'] == 3)                       // Ragnarok Online, with its experience columns
+            {
+                $parts[] = $in($ro);
+                array_push($this->formData['extraCols'], 45, 46);
+            }
+            else if ($_v['eqi'] == 4)                       // World of Warcraft and EverQuest
+                $parts[] = $notIn($ro);
+            else                                            // World of Warcraft
+                $parts[] = $eq ? ['AND', $notIn($eq), $notIn($ro)] : $notIn($ro);
+        }
+
         return $parts;
+    }
+
+    // MergedWorlds - RO base / job experience on kill (Ragnarok::creatureExp: mob_db's at the server's exp rates) [op] [int]
+    protected function cbRoExp(int $cr, int $crs, string $crv, $kind) : ?array
+    {
+        if (!Util::checkNumeric($crv, NUM_CAST_INT) || !$this->int2Op($crs))
+            return null;
+
+        $this->formData['extraCols'][] = $cr;
+        $ids = Ragnarok::creaturesByExp($kind, $crs, (int)$crv);
+        return $ids ? ['ct.id', $ids] : [0];
     }
 
     protected function cbPetFamily(string &$val) : bool

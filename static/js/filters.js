@@ -255,6 +255,11 @@ var fi_filters = {
         { id: 11,  name: 'pickpocketable',      type: 'yn' },
         { id: 10,  name: 'skinnable',           type: 'yn' },
 
+        // MergedWorlds: Ragnarok Online monsters' experience on kill (Ragnarok::creatureExp)
+        { id: 47,  name: 'sepragnarok' },
+        { id: 45,  name: 'robaseexp',           type: 'num', before: 'location' },
+        { id: 46,  name: 'rojobexp',            type: 'num', before: 'location' },
+
         { id: 17,  name: 'sepgossipoptions' },
         { id: 18,  name: 'auctioneer',          type: 'yn' },
         { id: 19,  name: 'banker',              type: 'yn' },
@@ -1868,7 +1873,7 @@ function fi_getExtraCols(wt, gm, pu) {
 
     var
         res = [],
-        langref = LANG.fiitems;
+        langref = LANG['fi' + fi_type] || LANG.fiitems;     // MergedWorlds: the NPC list's columns too (Ragnarok experience)
 
     var nColsMax = 10;
     if (fi_weightsFactor) {
@@ -1914,6 +1919,15 @@ function fi_getExtraCols(wt, gm, pu) {
 
             if (a.name == 'id') {
                 b.width = '5%';
+            }
+
+            // MergedWorlds: Ragnarok experience with thousands separators, blank for a creature with none
+            if (a.name == 'robaseexp' || a.name == 'rojobexp') {
+                b.compute = (function (field) {             // the field, not the loop's last 'a'
+                    return function (npc, td) {
+                        return npc[field] != null ? $WH.number_format(npc[field]) : '';
+                    };
+                })(a.name);
             }
 
             res.push(b);

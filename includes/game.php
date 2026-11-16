@@ -197,6 +197,8 @@ class Game
     public const RO_ZONE_CAT_WORLD   = 2453;
     public const RO_ZONE_CAT_INDOORS = 1500;                // not a Map.dbc id
     public const RO_ITEM_ID_MAX      = 239999;
+    public const RO_CREATURE_ID_MIN  = 100000;              // MergedWorlds: the converter's RO_SQL_CREATURETEMPLATE_ENTRY_LOW / HIGH (RO monsters and NPCs)
+    public const RO_CREATURE_ID_MAX  = 149999;
 
     public static function roFilterZones() : array
     {
@@ -248,6 +250,25 @@ class Game
                 $_ = DB::World()->selectCol('SELECT `Key` AS ARRAY_KEY, `Value` FROM mod_everquest_systemconfigs WHERE `Key` IN ("ItemTemplateIDMin", "ItemTemplateIDMax")');
                 if (isset($_['ItemTemplateIDMin'], $_['ItemTemplateIDMax']))
                     $range = [(int)$_['ItemTemplateIDMin'], (int)$_['ItemTemplateIDMax']];
+            }
+        }
+
+        return $range;
+    }
+
+    // MergedWorlds: creature template id range occupied by EverQuest creatures, published by the converter via mod_everquest_systemconfigs -
+    // [min, max], or null when the mod tables are absent
+    public static function eqCreatureIdRange() : ?array
+    {
+        static $range = false;
+        if ($range === false)
+        {
+            $range = null;
+            if (DB::World()->selectCell('SHOW TABLES LIKE "mod_everquest_systemconfigs"'))
+            {
+                $_ = DB::World()->selectCol('SELECT `Key` AS ARRAY_KEY, `Value` FROM mod_everquest_systemconfigs WHERE `Key` IN ("CreatureTemplateIDMin", "CreatureTemplateIDMax")');
+                if (isset($_['CreatureTemplateIDMin'], $_['CreatureTemplateIDMax']))
+                    $range = [(int)$_['CreatureTemplateIDMin'], (int)$_['CreatureTemplateIDMax']];
             }
         }
 

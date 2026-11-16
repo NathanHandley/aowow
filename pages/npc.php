@@ -186,6 +186,15 @@ class NpcPage extends GenericPage
         if ($_ = intVal(($this->subject->getField('minGold') + $this->subject->getField('maxGold')) / 2))
             $infobox[] = Lang::npc('worth').Lang::main('colon').'[tooltip=tooltip_avgmoneydropped][money='.$_.'][/tooltip]';
 
+        // MergedWorlds: a Ragnarok Online monster's experience on kill, at the server's rates (Ragnarok::creatureExp)
+        if ($roExp = Ragnarok::creatureExp([$this->typeId])[$this->typeId] ?? null)
+        {
+            if ($roExp['base'] || $roExp['job'])
+                $infobox[] = 'Experience'.Lang::main('colon').Lang::nf($roExp['base']).' base, '.Lang::nf($roExp['job']).' job';
+            if ($roExp['mvp'])
+                $infobox[] = 'MVP experience'.Lang::main('colon').Lang::nf($roExp['mvp']);
+        }
+
         // is Vehicle
         if ($this->subject->getField('vehicleId'))
             $infobox[] = Lang::npc('vehicle');
@@ -991,10 +1000,9 @@ class NpcPage extends GenericPage
                 $roLvData = $roItems->getListviewData();
                 $hasDrops = in_array('drops', array_column(array_column($this->lvTabs, 1), 'id'));
                 $roTabs   = array(
-                    'drops' => [$hasDrops ? 'Ragnarok drops' : '$LANG.tab_drops', $hasDrops ? 'drops-ro' : 'drops',
-                                'Ragnarok Online drops: each item rolls on its own when the monster dies. '.Ragnarok::dropRateNote()],
+                    'drops' => [$hasDrops ? 'Ragnarok drops' : '$LANG.tab_drops', $hasDrops ? 'drops-ro' : 'drops', ''],     // no note (Nathan 2026-11-15)
                     'mvp'   => ['MVP reward', 'mvp-reward',
-                                'Given to the MVP only, and only one item'.(Ragnarok::dropConfig()['item_drop_mvp_mode'] == 2 ? ' each roll' : ': the chance shown is the chance to receive that one').'. '.Ragnarok::dropRateNote()]
+                                'Given to the MVP only, and only one item'.(Ragnarok::dropConfig()['item_drop_mvp_mode'] == 2 ? ' each roll' : ': the chance shown is the chance to receive that one').'.']
                 );
 
                 foreach ($roTabs as $kind => [$tabName, $tabId, $note])
@@ -1031,14 +1039,16 @@ class NpcPage extends GenericPage
                     }
                     unset($r);
 
-                    $this->lvTabs[] = [ItemList::$brickFile, array(
+                    $tab = array(
                         'data'      => array_values($rows),
                         'name'      => $tabName,
                         'id'        => $tabId,
                         'extraCols' => ['$Listview.extraCols.percent'],
-                        'sort'      => ['-percent', 'name'],
-                        'note'      => $note
-                    )];
+                        'sort'      => ['-percent', 'name']
+                    );
+                    if ($note)
+                        $tab['note'] = $note;
+                    $this->lvTabs[] = [ItemList::$brickFile, $tab];
                 }
             }
         }
