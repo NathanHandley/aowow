@@ -230,10 +230,11 @@ class Ragnarok
         else if ($ro['roType'] == 'Armor' && $ro['locations'] && count(self::locationNames($ro['locations'])) > 1)
             $x .= 'Worn on: '.implode(', ', self::locationNames($ro['locations'])).'<br />';
 
+        // the labels the game's RO tooltip uses (Nathan 2026-11-16: the site reads as the game does)
         if ($ro['baseAtk'])
-            $x .= 'ATK '.$ro['baseAtk'].($ro['atkRange'] > 1 ? '<span class="q0"> (range '.$ro['atkRange'].')</span>' : '').'<br />';
+            $x .= 'Attack: '.$ro['baseAtk'].($ro['atkRange'] > 1 ? '<span class="q0"> (range '.$ro['atkRange'].')</span>' : '').'<br />';
         if ($ro['baseDef'])
-            $x .= 'DEF '.$ro['baseDef'].'<br />';
+            $x .= 'Defense: '.$ro['baseDef'].'<br />';
 
         if ($ro['isEquip'] && $ro['roType'] != 'Card' && $ro['roType'] != 'Ammo')
             $x .= 'Slots: '.$ro['slots'].'<br />';
@@ -261,7 +262,7 @@ class Ragnarok
         if ($ro['isEquip'] && $ro['roType'] != 'Card')
         {
             if ($ro['equipLevelMax'])
-                $x .= 'Base level '.max(1, $ro['equipLevelMin']).' - '.$ro['equipLevelMax'].'<br />';
+                $x .= 'Requires Level: '.max(1, $ro['equipLevelMin']).' - '.$ro['equipLevelMax'].'<br />';
             $x .= 'Jobs: '.self::jobText($ro).'<br />';
             $x .= $ro['refineable'] ? '<span class="q1">Refineable</span><br />' : '<span class="q0">Cannot be refined</span><br />';
         }
