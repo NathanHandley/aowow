@@ -370,7 +370,7 @@ CLISetup::registerSetup("build", new class extends SetupScript
 
     private function quickexcludes() : void
     {
-        set_time_limit(2);
+        set_time_limit(60);                                 // 2 s was not enough for the 555 statements below on a busy machine
 
         CLI::write('[profiler] applying '.count($this->exclusions).' baseline exclusions');
         DB::Aowow()->query('DELETE FROM ?_profiler_excludes WHERE `comment` = ""');
