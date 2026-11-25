@@ -572,6 +572,37 @@ var mn_quests = [
         [5219, "Wakening Land"],
         [5222, "Western Wastes"]
     ]],
+    [891, "Luclin", , [
+        [5550, "Acrylia Caverns"],
+        [5573, "Akheva Ruins"],
+        [5549, "Echo Caverns"],
+        [5559, "Grieg's End"],
+        [5563, "Grimling Forest"],
+        [5562, "Hollowshade Moor"],
+        [5574, "Jaggedpine Forest"],
+        [5556, "Katta Castellum"],
+        [5564, "Marus Seru"],
+        [5565, "Mons Letalis"],
+        [5557, "Netherbian Lair"],
+        [5548, "Nexus"],
+        [5555, "Sanctus Seru"],
+        [5571, "Scarlet Desert"],
+        [5561, "Shadeweaver's Thicket"],
+        [5547, "Shadow Haven"],
+        [5558, "Ssraeshza Temple"],
+        [5599, "The Bazaar"],
+        [5551, "The City of Shar Vahl"],
+        [5570, "The Dawnshroud Peaks"],
+        [5560, "The Deep"],
+        [5553, "The Fungus Grove"],
+        [5567, "The Grey"],
+        [5569, "The Maiden's Eye"],
+        [5552, "The Paludal Caverns"],
+        [5568, "The Tenebrous Mountains"],
+        [5572, "The Umbral Plains"],
+        [5566, "Twilight"],
+        [5554, "Vex Thal"]
+    ]],
     [,"Continents"],
     [0, "Eastern Kingdoms", , [
         [1, "Dun Morogh", , [[132, "Coldridge Valley", "?quests=0.132"]]],
@@ -1053,6 +1084,7 @@ var mn_zones = [
     [897,"Faydwer"],
     [898,"Kunark"],
     [899,"Velious"],
+    [891,"Luclin"],
     // ROWOW: Ragnarok Online maps (zone categories Game::RO_ZONE_CAT_WORLD / RO_ZONE_CAT_INDOORS)
     [,"Midgard"],
     [2453,"Midgard"],
@@ -2548,6 +2580,7 @@ var g_zone_categories = {
     897: 'Faydwer',
     898: 'Kunark',
     899: 'Velious',
+    891: 'Luclin',
     // ROWOW: Ragnarok Online maps
     2453: 'Midgard',
     1500: 'Midgard Dungeons & Interiors'
