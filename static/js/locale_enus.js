@@ -3971,6 +3971,7 @@ var LANG = {
         dmgmin1:            ["Minimum damage", "Min Damage", "Min"],
         dodgertng:          ["Dodge rating", "Dodge", "Dodge"],
         dps:                ["Damage per second", "DPS", "DPS"],
+        banedamage:         ["Bane damage", "Bane", "Bane"],   // EQWOW: the "Bane damage" filter's column (EQBane)
         dura:               ["Durability", "Durability", "Dura"],
         exprtng:            ["Expertise rating", "Expertise", "Exp"],
         feratkpwr:          ["Feral attack power", "Feral AP", "FAP"],
@@ -4065,6 +4066,12 @@ var LANG = {
                             [30, "Upper Headgear"], [31, "Middle Headgear"], [32, "Lower Headgear"], [33, "Body Armor"], [34, "Shields"], [35, "Garments"], [36, "Footgear"], [37, "Accessories"], [38, "Costumes"],
                             [null, "Other"],
                             [40, "Cards"], [41, "Healing Items"], [42, "Usable Items"], [43, "Delayed Consumables"], [44, "Ammunition"], [45, "Pet Eggs"], [46, "Pet Armor"], [47, "Miscellaneous"], [48, "Cash Shop Items"]
+                        ],
+        baneagainst:    [  // EQWOW: EQBane::TARGETS, an EQ body type or 1000 + an EQ race
+                            [null, "Body types"],
+                            [14, "Greater Akheva"], [3, "Undead"], [19, "Zek"], [12, "Vampire"], [1, "Humanoid"], [24, "Summoned"], [18, "Draz Nurakk"], [7, "Magical"], [25, "Plant"], [6, "Extraplanar"],
+                            [null, "Races"],
+                            [1230, "Akheva"], [1202, "Grimling"], [1051, "Lizard Man"], [1236, "Lord Inquisitor Seru"], [1217, "Shissar"], [1232, "Sonic Wolf"], [1060, "Skeleton"], [1206, "Owlbear"], [1039, "Gnoll"], [1208, "Vampyre"], [1220, "Stonegrabber"], [1020, "Doppleganger"], [1215, "Tegi"]
                         ],
         rocompound:     [  // MergedWorlds: what an RO card compounds on (Ragnarok::COMPOUND_SLOTS)
                             [1, "Weapon"], [2, "Shield"], [3, "Armor"], [4, "Garment"], [5, "Footgear"], [6, "Headgear"], [7, "Accessory"], [8, "None (Enchantments)"]
@@ -4391,6 +4398,9 @@ var LANG = {
     },
 
     fiitems: {
+        // EQWOW: EverQuest bane damage (weapon stats)
+        banedamage:              "Bane damage",
+        baneagainst:             "Bane against",
         // ROWOW: Ragnarok Online criteria
         sepragnarok:             "Ragnarok Online",
         rocategory:              "RO item category",

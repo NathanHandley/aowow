@@ -76,6 +76,8 @@ var fi_filters = {
         { id: 33,  name: 'dmgmin1',             type: 'num' },
         { id: 34,  name: 'dmgmax1',             type: 'num' },
         { id: 36,  name: 'speed',               type: 'num' },
+        { id: 324, name: 'banedamage',          type: 'num', noweights: 1 },   // EQWOW: EverQuest bane damage (EQBane)
+        { id: 325, name: 'baneagainst',         type: 'baneagainst' },
         { id: 134, name: 'mledps',              type: 'num' },
         { id: 135, name: 'mledmgmin',           type: 'num' },
         { id: 136, name: 'mledmgmax',           type: 'num' },
