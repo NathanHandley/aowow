@@ -700,7 +700,14 @@ class ItemList extends BaseType
                 $x .= sprintf(Lang::item('damage', 'single', $sc2 ? 3 : 2), $this->curTpl['dmgMin2'], $sc2 ? Lang::game('sc', $sc2) : null).'<br />';
 
             if ($_class == ITEM_CLASS_WEAPON)
+            {
                 $x .= '<!--dps-->'.Lang::item('dps', [$dps]).'<br />';
+
+                // EQWOW - a weapon's bane and its damage per second against the bane's targets, in aqua, as the game's tooltip shows them (EQBane)
+                if ($speed && ($bane = EQBane::parse($this->getField('description', true))))
+                    $x .= '<span style="color: #00FFFF">+'.$bane[0].' Bane damage against '.Util::htmlEscape($bane[1]).'<br />'.
+                          sprintf('(%.1f damage per second against %s)', ($dmgmin + $dmgmax) / (2 * $speed) + $bane[0] / $speed, Util::htmlEscape($bane[1])).'</span><br />';
+            }
 
             // display FeralAttackPower if set
             if ($fap = $this->getFeralAP())
@@ -1194,8 +1201,12 @@ class ItemList extends BaseType
             $xMisc[] = $xSet;
 
         // funny, yellow text at the bottom, omit if we have a recipe
-        if ($this->curTpl['description_loc0'] && !$this->canTeachSpell())
-            $xMisc[] = '<span class="q">"'.Util::parseHtmlText($this->getField('description', true), false).'"</span>';
+        // EQWOW - without the bane line, which shows with the weapon's damage (EQBane)
+        $shownDescription = $this->getField('description', true);
+        if ($bane = EQBane::parse($shownDescription))
+            $shownDescription = $bane[2];
+        if ($this->curTpl['description_loc0'] && $shownDescription && !$this->canTeachSpell())
+            $xMisc[] = '<span class="q">"'.Util::parseHtmlText($shownDescription, false).'"</span>';
 
         // readable
         if ($this->curTpl['pageTextId'])
@@ -1773,6 +1784,10 @@ class ItemList extends BaseType
 
             if ($fap = $this->getFeralAP())
                 $json['feratkpwr'] = $fap;
+
+            // EQWOW - the bane, for the "Bane damage" filter's column (EQBane)
+            if ($bane = EQBane::parse($this->getField('description', true)))
+                $json['banedamage'] = $bane[0];
         }
 
         if ($class == ITEM_CLASS_ARMOR || $class == ITEM_CLASS_WEAPON)
@@ -2050,6 +2065,8 @@ class ItemListFilter extends Filter
         321 => [parent::CR_CALLBACK,  'cbRagnarokFlag',         'refineable',            null              ], // rorefineable [yn]
         322 => [parent::CR_CALLBACK,  'cbRagnarokCategory',     null,                    null              ], // rocategory [enum]
         323 => [parent::CR_CALLBACK,  'cbRagnarokCompound',     null,                    null              ], // rocompound [enum] (MergedWorlds: what a card compounds on)
+        324 => [parent::CR_CALLBACK,  'cbBaneDamage',           null,                    null              ], // banedamage [num] (EQWOW: EQBane)
+        325 => [parent::CR_CALLBACK,  'cbBaneAgainst',          null,                    null              ], // baneagainst [enum] (EQWOW: EQBane::TARGETS)
     );
 
     protected $inputFields   = array(
@@ -2057,7 +2074,7 @@ class ItemListFilter extends Filter
         'wtv'   => [parent::V_RANGE,    [1, 999],                                        true ], // weight values
         'jc'    => [parent::V_LIST,     [1],                                             false], // use jewelcrafter gems for weight calculation
         'gm'    => [parent::V_LIST,     [2, 3, 4],                                       false], // gem rarity for weight calculation
-        'cr'    => [parent::V_RANGE,    [1, 323],                                        true ], // criteria ids (ROWOW: 300+ Ragnarok)
+        'cr'    => [parent::V_RANGE,    [1, 325],                                        true ], // criteria ids (ROWOW: 300+ Ragnarok, EQWOW: 324+ bane)
         'crs'   => [parent::V_LIST,     [parent::ENUM_NONE, parent::ENUM_ANY, [0, 99999]], true ], // criteria operators
         'crv'   => [parent::V_REGEX,    parent::PATTERN_CRV,                             true ], // criteria values - only printable chars, no delimiters
         'upg'   => [parent::V_REGEX,    '/[^\d:]/ui',                                    false], // upgrade item ids
@@ -2472,6 +2489,28 @@ class ItemListFilter extends Filter
             return null;
 
         return ['AND', ['ro.roCategory', Ragnarok::CATEGORY_CARD], ['ro.locations', Ragnarok::COMPOUND_SLOTS[$crs][1]]];
+    }
+
+    // EQWOW - a weapon's bane damage (mod_everquest_item_template.BaneDamage), compared as a number stat is
+    protected function cbBaneDamage(int $cr, int $crs, string $crv) : ?array
+    {
+        if (!Util::checkNumeric($crv, NUM_CAST_INT) || !$this->int2Op($crs))
+            return null;
+
+        $this->formData['extraCols'][] = $cr;
+
+        $items = EQBane::itemIdsByDamage($crs, $crv);
+        return ['id', $items ?: [0]];
+    }
+
+    // EQWOW - what a weapon's bane is against (EQBane::TARGETS: an EQ body type, or 1000 + an EQ race)
+    protected function cbBaneAgainst(int $cr, int $crs, string $crv) : ?array
+    {
+        if (!isset(EQBane::TARGETS[$crs]))
+            return null;
+
+        $items = EQBane::itemIdsByTarget($crs);
+        return ['id', $items ?: [0]];
     }
 
     protected function cbFactionQuestReward(int $cr, int $crs, string $crv) : ?array
