@@ -519,7 +519,8 @@ class ItemPage extends genericPage
 
         // ROWOW begin - the Ragnarok Online monsters dropping it: mob_db's drops and MVP rewards, not a loot template (Ragnarok::mobDrops)
         $roDroppedBy = ['drops' => [], 'mvp' => []];
-        if ($_ = Ragnarok::droppedBy($this->typeId))
+        // droppedBy() always returns both keys; an empty id list would drop the condition and load every creature
+        if (($_ = Ragnarok::droppedBy($this->typeId)) && ($_['drops'] || $_['mvp']))
         {
             $roNPCs = new CreatureList(array(['id', array_keys($_['drops'] + $_['mvp'])], Cfg::get('SQL_LIMIT_NONE')));
             if (!$roNPCs->error)
@@ -642,7 +643,8 @@ class ItemPage extends genericPage
         }
 
         // tab: can be contained in (except keys)
-        else if ($_bagFamily != 0x0100)
+        // EQWOW - bagFamily 0 can never match ('&' 0), so skip the full item scan for ordinary items
+        else if ($_bagFamily && $_bagFamily != 0x0100)
         {
             $contains = new ItemList(array(['bagFamily', $_bagFamily, '&'], ['slots', 0, '>'], Cfg::get('SQL_LIMIT_NONE')));
             if (!$contains->error)

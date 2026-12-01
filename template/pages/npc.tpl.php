@@ -20,14 +20,6 @@
 <?php
     $this->brick('article');
 
-// EQWOW begin - open world copies of EQ raid bosses are scaled up by mod-everquest
-if ($this->worldBoss):
-    echo '                <div class="pad"></div><div><b>'.sprintf(Lang::npc('worldBossNote'),
-        Lang::npc($this->worldBoss['miniBoss'] ? 'worldBossNoteMiniBoss' : 'worldBossNoteRaidBoss'),
-        EQWorldBoss::formatMultiplier($this->worldBoss['health']), EQWorldBoss::formatMultiplier($this->worldBoss['damage']), $this->worldBoss['loot'])."</b></div><div class=\"pad\"></div>\n";
-endif;
-// EQWOW end
-
 if ($this->accessory):
     echo '                <div>'.Lang::npc('accessoryFor').' ';
     echo Lang::concat($this->accessory, true, function ($v, $k) { return '<a href="?npc='.$v[0].'">'.$v[1].'</a>'; });
@@ -45,6 +37,12 @@ elseif (!empty($this->map)):
 elseif (!$this->eqSpawnZones):
     echo '                '.Lang::npc('unkPosition')."\n";
 endif;
+
+// EQWOW begin - how its EQ grid / roam box moves it (EQPathing)
+foreach ($this->eqMovement as $note):
+    echo '                <div>'.$note."</div>\n";
+endforeach;
+// EQWOW end
 
 // EQWOW begin - zones of triggered spawns that land on a corpse or on the player, so they get no pin
 if ($this->eqSpawnZones):
@@ -293,6 +291,40 @@ if (isset($this->smartAI)):
     <div class="pad2"></div>
 <?php
 endif;
+
+// EQWOW begin - EverQuest Flurry / Rampage / Area Rampage, rolled by mod-everquest each attack round
+if ($this->eqCombat):
+    $eqc   = $this->eqCombat;
+    $eqPct = function (array $a, string $defKey = 'default')
+    {
+        $out = '<b>'.$a['chance'].'%</b>'.($a[$defKey] ? ' <small class="q0">('.Lang::npc('combatDefault').')</small>' : '');
+        return $out.' ('.sprintf(Lang::npc('combatPerMinute'), Lang::nf($a['perMinute'], 1)).')';
+    };
+?>
+                <h3 class="clear"><?=Lang::npc('combatAbilities'); ?></h3>
+<?php
+    echo '                '.sprintf(Lang::npc('combatDesc'), Util::formatTime($eqc['roundMs'], true)).Lang::main('colon')."\n                <ul>\n";
+
+    if ($eqc['flurry'])
+        echo '                    <li><div><span class="q1">'.Lang::npc('combatFlurry').'</span>'.Lang::main('colon').sprintf(Lang::npc('combatFlurryDesc'), $eqPct($eqc['flurry']))."</div></li>\n";
+
+    if ($_ = $eqc['rampage'])
+        echo '                    <li><div><span class="q1">'.Lang::npc('combatRampage').'</span>'.Lang::main('colon').sprintf(Lang::npc('combatRampageDesc'), $eqPct($_),
+            Lang::nf($_['range'], $_['range'] == (int)$_['range'] ? 0 : 2).($_['defaultRange'] ? ' <small class="q0">('.Lang::npc('combatDefault').')</small>' : ''), $_['damage'])."</div></li>\n";
+
+    if ($_ = $eqc['wildRampage'])
+        echo '                    <li><div><span class="q1">'.Lang::npc('combatWildRampage').'</span>'.Lang::main('colon').sprintf(Lang::npc('combatWildRampageDesc'), $eqPct($_),
+            $_['defaultTargets'] ? '' : sprintf(Lang::npc('combatWildRampageMax'), $_['maxTargets']), $_['damage'])."</div></li>\n";
+
+    echo "                </ul>\n";
+
+    if (count(array_filter([$eqc['flurry'], $eqc['rampage'], $eqc['wildRampage']])) > 1)
+        echo '                <div>'.Lang::npc('combatOrder')."</div>\n";
+?>
+                <div class="pad2"></div>
+<?php
+endif;
+// EQWOW end
 ?>
                 <h2 class="clear"><?=Lang::main('related'); ?></h2>
             </div>

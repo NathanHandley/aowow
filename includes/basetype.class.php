@@ -602,6 +602,8 @@ trait spawnHelper
         $data     = [];
         $wpSum    = [];
         $wpIdx    = 0;
+        $wpColors = [3, 1, 2];                              // EQWOW - waypoints blue / green / red, so they don't look like the (yellow) spawn
+        $eqGrids  = [];                                     // EQWOW - EQ grids already drawn (shared by several spawns)
         $worldPos = [];
         $spawns   = DB::Aowow()->select("SELECT * FROM ?_spawns WHERE `type` = ?d AND `typeId` = ?d AND `posX` > 0 AND `posY` > 0", self::$type, $this->id);
 
@@ -615,6 +617,7 @@ trait spawnHelper
         foreach ($spawns as $s)
         {
             $isAccessory = $s['guid'] < 0 && $s['type'] == Type::NPC;
+            $eqLeg       = null;                            // EQWOW - [posX, posY] of the grid's first waypoint
 
             // check, if we can attach waypoints to creature
             // we will get a nice clusterfuck of dots if we do this for more GUIDs, than we have colors though
@@ -631,7 +634,7 @@ trait spawnHelper
 
                         $opts = array(                      // \0 doesn't get printed and tricks Util::toJSON() into handling this as a string .. i feel slightly dirty now
                             'label' => "\0$<br><span class=\"q0\">".implode('<br>', $label).'</span>',
-                            'type'  => $wpIdx
+                            'type'  => $wpColors[$wpIdx % count($wpColors)]
                         );
 
                         // connective line
@@ -646,10 +649,28 @@ trait spawnHelper
                     }
                     $wpIdx++;
                 }
+                // EQWOW begin - EQ grids are walked by mod-everquest and not in ?_creature_waypoints (see EQPathing)
+                else if (!$s['pathId'] && ($eqGrid = EQPathing::getGrid($s['guid'], $s['areaId'], $s['floor'])))
+                {
+                    $eqLeg = $eqGrid['start'];              // every spawn walks its own leg, even on a shared grid
+                    if (!isset($eqGrids[$eqGrid['key']]))
+                    {
+                        $eqGrids[$eqGrid['key']] = true;
+                        foreach (EQPathing::toMapperCoords($eqGrid) as $c)
+                            $data[$s['areaId']][$s['floor']]['coords'][] = $c;
+
+                        $wpSum[$s['areaId']][$s['floor']] = ($wpSum[$s['areaId']][$s['floor']] ?? 0) + count($eqGrid['points']);
+                    }
+                }
+                // EQWOW end
             }
 
             $opts   = $menu = $tt = $info = [];
             $footer = '';
+
+            // EQWOW - one-time walk from the spawn point to the first waypoint, a line in the spawn pin's own colour
+            if ($eqLeg)
+                $opts['lines'] = [$eqLeg];
 
             if ($s['respawn'] > 0)
                 $info[1] = '<span class="q0">'.Lang::npc('respawnIn', [Lang::formatTime($s['respawn'] * 1000, 'game', 'timeAbbrev', true)]).'</span>';

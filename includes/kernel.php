@@ -89,6 +89,18 @@ spl_autoload_register(function ($class) {
         case 'EQBane':
             require_once 'includes/components/EQWOW/EQBane.class.php';
             break;
+        // EQWOW - EverQuest Flurry / Rampage / Area Rampage of a creature (mirrors mod-everquest EverQuest.CombatSkills.*)
+        case 'EQCombatAbilities':
+            require_once 'includes/components/EQWOW/EQCombatAbilities.class.php';
+            break;
+        // EQWOW - EverQuest grids and roam boxes (mod_everquest_creature_instance / _waypoint) on the npc map
+        case 'EQPathing':
+            require_once 'includes/components/EQWOW/EQPathing.class.php';
+            break;
+        // EQWOW - EverQuest loot groups on the npc Drops tab
+        case 'EQLoot':
+            require_once 'includes/components/EQWOW/EQLoot.class.php';
+            break;
         // ROWOW - Ragnarok Online items, jobs and skills (sqlgen ragnarok)
         case 'Ragnarok':
             require_once 'includes/components/ROWOW/Ragnarok.class.php';

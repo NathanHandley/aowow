@@ -20,7 +20,9 @@ class NpcPage extends GenericPage
     protected $gossipSrc    = [];                           // EQWOW - gossip options elsewhere that spawn this NPC
     protected $questReact   = [];                           // EQWOW - quest turn-ins that spawn this NPC / that it reacts to
     protected $eqSpawnZones = [];                           // EQWOW - zones of triggered spawns whose position varies
-    protected $worldBoss    = null;                         // EQWOW - open world raid boss scaling note
+    protected $worldBoss    = null;                         // EQWOW - open world raid boss scaling (stats box, open world drops tab)
+    protected $eqCombat     = null;                         // EQWOW - Flurry / Rampage / Area Rampage
+    protected $eqMovement   = [];                           // EQWOW - how its EQ grid / roam box moves it
     protected $subname      = '';
 
     protected $type          = Type::NPC;
@@ -586,6 +588,8 @@ class NpcPage extends GenericPage
         $this->questReact   = EQReactions::getQuestSources($this->typeId);
         $this->eqSpawnZones = $eqSpawnZones;                // EQWOW - variable-position triggered spawns
         $this->worldBoss    = $worldBoss;                   // EQWOW - open world raid boss scaling
+        $this->eqCombat     = EQCombatAbilities::get($this->typeId);
+        $this->eqMovement   = EQPathing::getMovementNotes($this->typeId);     // after getSpawns(): notes the grids it drew
         $this->quotes       = $this->getQuotes();
         $this->reputation   = $this->getOnKillRep($_altIds, $mapType);
         $this->smartAI      = $sai ? $sai->getMarkdown() : null;
@@ -974,24 +978,57 @@ class NpcPage extends GenericPage
                 if ($hiddenCols)
                     $tabData['hiddenCols'] = $hiddenCols;
 
-                $this->lvTabs[] = [ItemList::$brickFile, $tabData];
+                // EQWOW begin - EverQuest loot groups: which group each drop belongs to and its share of a pick (EQLoot)
+                $eqLootCols  = null;
+                $eqLootLines = [];
+                if ($lootTpl == LOOT_CREATURE && $tabId == 'drops' && ($eqGroups = EQLoot::getGroups($this->typeId)))
+                {
+                    [$tabData['data'], $eqLootLines] = EQLoot::regroupRows($eqGroups, $tabData['data']);
+                    $tabData['extraCols'] = '$_.concat(['.implode(', ', array_map(fn($c) => substr($c, 1), $tabData['extraCols'])).'])';
+                    $tabData['sort']      = ['eqgroup', '-percent', 'name'];
+                    $tabData['note']      = Lang::npc('eqLootNote').'<br>'.implode('<br>', $eqLootLines);
+                    $eqLootCols           = 'npcEQLootCols';
+                }
+                // EQWOW end
+
+                $this->lvTabs[] = [ItemList::$brickFile, $tabData, $eqLootCols];
 
                 // EQWOW begin - open world copy rolls the whole table several times per kill
                 if ($lootTpl == LOOT_CREATURE && $tabId == 'drops' && $this->worldBoss && $this->worldBoss['loot'] > 1)
                 {
+                    // per row: the chance per roll and the roll count next to the "at least one" % (shown on hover of % and Group)
+                    $rolls = EQWorldBoss::lootMultiplier();
+                    foreach ($tabData['data'] as &$row)
+                    {
+                        if (!($_ = EQLoot::rollNote($row['percent'] ?? 0, $rolls)))
+                            continue;
+
+                        $row['eqRollNote'] = $_;
+                        if (isset($row['eqRuleNote']))
+                            $row['eqRuleNote'] .= "\n".ucfirst($_);
+                    }
+                    unset($row);
+
                     $tabData['data'] = EQWorldBoss::scaleLootRows($tabData['data']);
                     $tabData['name'] = Lang::npc('worldBossDrops');
                     $tabData['id']   = 'drops-world';
-                    $tabData['note'] = sprintf(Lang::npc('worldBossDropsNote'), $this->worldBoss['loot']);
+                    $tabData['note'] = sprintf(Lang::npc('worldBossDropsNote'), $this->worldBoss['loot']).($eqLootLines ? '<br>'.implode('<br>', EQLoot::worldLines($eqGroups, $rolls)) : '');
 
-                    $this->lvTabs[] = [ItemList::$brickFile, $tabData];
+                    // its % column: two decimals and the roll note on hover (npcEQWorldDropCols)
+                    if (is_array($tabData['extraCols']))
+                        $tabData['extraCols'] = str_replace('$Listview.extraCols.percent', '$Listview.extraCols.eqRollPercent', $tabData['extraCols']);
+                    else
+                        $tabData['extraCols'] = str_replace('Listview.extraCols.percent', 'Listview.extraCols.eqRollPercent', $tabData['extraCols']);
+
+                    $this->lvTabs[] = [ItemList::$brickFile, $tabData, $eqLootCols ? 'npcEQWorldLootCols' : 'npcEQWorldDropCols'];
                 }
                 // EQWOW end
             }
         }
 
         // ROWOW begin - a Ragnarok Online monster has no loot template: mod-rowow rolls mob_db's drops and MVP reward (Ragnarok::mobDrops)
-        if ($roDrops = Ragnarok::creatureDrops($this->typeId))
+        // an empty item list would drop the id condition and load every item
+        if (($roDrops = Ragnarok::creatureDrops($this->typeId)) && ($roDrops['drops'] || $roDrops['mvp']))
         {
             $roItems = new ItemList(array(['i.id', array_values(array_unique(array_column(array_merge($roDrops['drops'], $roDrops['mvp']), 'item')))], Cfg::get('SQL_LIMIT_NONE')));
             if (!$roItems->error)
