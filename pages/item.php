@@ -691,7 +691,7 @@ class ItemPage extends genericPage
             ['reagent5', $this->typeId], ['reagent6', $this->typeId], ['reagent7', $this->typeId], ['reagent8', $this->typeId]
         );
 
-        $reagent = new SpellList($conditions);
+        $reagent = new SpellList(ReverseLookup::narrow(ReverseLookup::REAGENT, $this->typeId, $conditions));   // EQWOW - pregenerated lookup instead of a full scan
         if (!$reagent->error)
         {
             $this->extendGlobalData($reagent->getJSGlobals(GLOBALINFO_SELF | GLOBALINFO_RELATED));
@@ -1221,7 +1221,7 @@ class ItemPage extends genericPage
             for ($i = 1; $i <= MAX_SPELL_EFFECTS; $i++)          // EQWOW - MergedWorlds extended-effects
                 $cnd[] = ['AND', ['effect'.$i.'CreateItemId', $this->typeId], ['OR', ['effect'.$i.'Id', SpellList::EFFECTS_ITEM_CREATE], ['effect'.$i.'AuraId', SpellList::AURAS_ITEM_CREATE]]];
 
-            $spellSource = new SpellList($cnd);
+            $spellSource = new SpellList(ReverseLookup::narrow(ReverseLookup::CREATE_ITEM, $this->typeId, $cnd));   // EQWOW - pregenerated lookup instead of a full scan
             if (!$spellSource->error)
             {
                 $cbNode = $xml->addChild('createdBy');

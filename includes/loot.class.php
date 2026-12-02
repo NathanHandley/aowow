@@ -609,7 +609,8 @@ class Loot
                     if ($ids)
                         $conditions[] = ['id', $ids];
 
-                    $srcObj = new SpellList($conditions);
+                    // EQWOW - pregenerated lookup instead of a full scan (the spells of $ids stay candidates)
+                    $srcObj = new SpellList(ReverseLookup::narrow(ReverseLookup::CREATE_ITEM, $this->entry, $conditions, $ids ?: []));
                     if (!$srcObj->error)
                     {
                         self::storeJSGlobals($srcObj->getJSGlobals(GLOBALINFO_SELF | GLOBALINFO_RELATED));

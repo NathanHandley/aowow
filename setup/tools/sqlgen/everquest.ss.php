@@ -29,6 +29,8 @@ CLISetup::registerSetup("sql", new class extends SetupScript
 
     protected $worldDependency = ['item_template', 'mod_everquest_item_template', 'mod_everquest_playerautolearnspells'];
 
+    private const SQL_LIMIT_DEFAULT = 1000;                 // the site's listview row limit (aowow_config sql_limit_default)
+
     public function generate(array $ids = []) : bool
     {
         DB::Aowow()->query(
@@ -55,6 +57,11 @@ CLISetup::registerSetup("sql", new class extends SetupScript
         // EQWOW: joke page subtitles are not wanted on this site; keep them deactivated even if a
         // fresh db_structure.sql import re-seeds them
         DB::Aowow()->query('UPDATE ?_home_titles SET `active` = 0');
+
+        // EQWOW: listviews send at most 1000 rows (stock 300). A deploy makes the database new and sets 8000 for its build
+        // (MW tools site.py BUILD_ROWS), so it is set here, by every full --sql. Cfg is read once per process: the rest of
+        // this --sql run keeps the value it started with, the --build that follows and the pages read this one
+        DB::Aowow()->query('UPDATE ?_config SET `value` = ?d WHERE `key` = ?', self::SQL_LIMIT_DEFAULT, 'sql_limit_default');
 
         if (!DB::World()->selectCell('SHOW TABLES LIKE ?', 'mod_everquest_item_template'))
         {

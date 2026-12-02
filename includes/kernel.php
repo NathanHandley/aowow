@@ -101,6 +101,10 @@ spl_autoload_register(function ($class) {
         case 'EQLoot':
             require_once 'includes/components/EQWOW/EQLoot.class.php';
             break;
+        // EQWOW - pregenerated reverse lookups over the 12 spell effects, reagents and item spells (sqlgen reverselookup)
+        case 'ReverseLookup':
+            require_once 'includes/components/EQWOW/ReverseLookup.class.php';
+            break;
         // ROWOW - Ragnarok Online items, jobs and skills (sqlgen ragnarok)
         case 'Ragnarok':
             require_once 'includes/components/ROWOW/Ragnarok.class.php';

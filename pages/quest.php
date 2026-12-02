@@ -1063,7 +1063,7 @@ class QuestPage extends GenericPage
         for ($i = 1; $i <= MAX_SPELL_EFFECTS; $i++)
             $cnd[] = ['AND', ['effect'.$i.'Id', 16], ['effect'.$i.'MiscValue', $questId]];
 
-        return $cnd;
+        return ReverseLookup::narrow(ReverseLookup::MISC_VALUE, $questId, $cnd);       // pregenerated lookup instead of a full scan
     }
 
     private function createRewards($side)

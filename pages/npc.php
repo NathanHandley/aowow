@@ -752,7 +752,7 @@ class NpcPage extends GenericPage
         for ($i = 1; $i <= MAX_SPELL_EFFECTS; $i++)          // EQWOW - MergedWorlds extended-effects
             $conditions[] = ['AND', ['effect'.$i.'Id', [SPELL_EFFECT_SUMMON, SPELL_EFFECT_SUMMON_PET, SPELL_EFFECT_SUMMON_DEMON]], ['effect'.$i.'MiscValue', $this->typeId]];
 
-        $sbSpell = new SpellList($conditions);
+        $sbSpell = new SpellList(ReverseLookup::narrow(ReverseLookup::MISC_VALUE, $this->typeId, $conditions));   // EQWOW - pregenerated lookup instead of a full scan
         if (!$sbSpell->error)
         {
             $this->extendGlobalData($sbSpell->getJSGlobals());

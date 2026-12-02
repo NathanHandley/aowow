@@ -209,7 +209,7 @@ class EnchantmentPage extends GenericPage
         $cnd = ['OR'];
         for ($i = 1; $i <= MAX_SPELL_EFFECTS; $i++)          // EQWOW - MergedWorlds extended-effects
             $cnd[] = ['AND', ['effect'.$i.'Id', [53, 54, 156, 92]], ['effect'.$i.'MiscValue', $this->typeId]];
-        $spellList = new SpellList($cnd);
+        $spellList = new SpellList(ReverseLookup::narrow(ReverseLookup::MISC_VALUE, $this->typeId, $cnd));   // EQWOW - pregenerated lookup instead of a full scan
         if (!$spellList->error)
         {
             $spellData = $spellList->getListviewData();
@@ -225,7 +225,7 @@ class EnchantmentPage extends GenericPage
                 ['AND', ['spellTrigger5', [SPELL_TRIGGER_USE, SPELL_TRIGGER_USE_NODELAY]], ['spellId5', $spellIds]]
             );
 
-            $ubItems = new ItemList($conditions);
+            $ubItems = new ItemList(ReverseLookup::narrow(ReverseLookup::ITEM_SPELL, $spellIds, $conditions));   // EQWOW - pregenerated lookup instead of a full scan
             if (!$ubItems->error)
             {
                 $this->lvTabs[] = [ItemList::$brickFile, array(

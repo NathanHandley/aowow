@@ -639,7 +639,7 @@ class SpellPage extends GenericPage
             $conditions = ['OR'];
             for ($i = 1; $i <= MAX_SPELL_EFFECTS; $i++)      // EQWOW - MergedWorlds extended-effects
                 $conditions[] = ['AND', ['effect'.$i.'AuraId', SPELL_AURA_OVERRIDE_SPELLS], ['effect'.$i.'MiscValue', $so]];
-            $ubSpells = new SpellList($conditions);
+            $ubSpells = new SpellList(ReverseLookup::narrow(ReverseLookup::MISC_VALUE, $so, $conditions));   // EQWOW - pregenerated lookup instead of a full scan
             if (!$ubSpells->error)
             {
                 $this->lvTabs[] = [SpellList::$brickFile, array(
@@ -682,7 +682,7 @@ class SpellPage extends GenericPage
             ['AND', ['spellTrigger5', SPELL_TRIGGER_LEARN, '!'], ['spellId5', $this->subject->id]]
         );
 
-        $ubItems = new ItemList($conditions);
+        $ubItems = new ItemList(ReverseLookup::narrow(ReverseLookup::ITEM_SPELL, $this->subject->id, $conditions));   // EQWOW - pregenerated lookup instead of a full scan
         if (!$ubItems->error)
         {
             $this->lvTabs[] = [ItemList::$brickFile, array(
@@ -920,7 +920,7 @@ class SpellPage extends GenericPage
         for ($i = 1; $i <= MAX_SPELL_EFFECTS; $i++)          // EQWOW - MergedWorlds extended-effects
             $conditions[] = ['AND', ['OR', ['effect'.$i.'Id', SpellList::EFFECTS_TRIGGER], ['effect'.$i.'AuraId', SpellList::AURAS_TRIGGER]], ['effect'.$i.'TriggerSpell', $this->subject->id]];
 
-        $trigger = new SpellList($conditions);
+        $trigger = new SpellList(ReverseLookup::narrow(ReverseLookup::TRIGGER_SPELL, $this->subject->id, $conditions));   // EQWOW - pregenerated lookup instead of a full scan
         if (!$trigger->error)
         {
             $this->lvTabs[] = [SpellList::$brickFile, array(
@@ -1157,7 +1157,7 @@ class SpellPage extends GenericPage
         for ($i = 1; $i <= MAX_SPELL_EFFECTS; $i++)          // EQWOW - MergedWorlds extended-effects
             $conditions[] = ['AND', ['effect'.$i.'Id', SpellList::EFFECTS_TEACH], ['effect'.$i.'TriggerSpell', $this->subject->id]];
 
-        $tbSpell = new SpellList($conditions);
+        $tbSpell = new SpellList(ReverseLookup::narrow(ReverseLookup::TRIGGER_SPELL, $this->subject->id, $conditions));   // EQWOW - pregenerated lookup instead of a full scan
         $tbsData = [];
         if (!$tbSpell->error)
         {
@@ -1204,7 +1204,7 @@ class SpellPage extends GenericPage
             ['AND', ['spellTrigger5', SPELL_TRIGGER_LEARN], ['spellId5', $this->subject->id]],
         );
 
-        $tbItem = new ItemList($conditions);
+        $tbItem = new ItemList(ReverseLookup::narrow(ReverseLookup::ITEM_SPELL, $this->subject->id, $conditions));    // EQWOW - pregenerated lookup instead of a full scan
         if (!$tbItem->error)
         {
             $this->lvTabs[] = [ItemList::$brickFile, array(

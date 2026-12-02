@@ -559,7 +559,7 @@ class SpellList extends BaseType
 
         if (!empty($displays[Type::NPC]))
         {
-            $nModels = new CreatureList(array(['id', array_column($displays[Type::NPC], 1)]));
+            $nModels = new CreatureList(array(['id', array_column($displays[Type::NPC], 1)], Cfg::get('SQL_LIMIT_NONE')));   // EQWOW - all of them, not up to sql_limit_default (1155 companions)
             foreach ($nModels->iterate() as $nId => $__)
             {
                 foreach ($displays[Type::NPC] as $srcId => [$indizes, $npcId])
@@ -587,7 +587,7 @@ class SpellList extends BaseType
 
         if (!empty($displays[Type::OBJECT]))
         {
-            $oModels = new GameObjectList(array(['id', array_column($displays[Type::OBJECT], 1)]));
+            $oModels = new GameObjectList(array(['id', array_column($displays[Type::OBJECT], 1)], Cfg::get('SQL_LIMIT_NONE')));   // EQWOW - all of them, not up to sql_limit_default
             foreach ($oModels->iterate() as $oId => $__)
             {
                 foreach ($displays[Type::OBJECT] as $srcId => [$indizes, $objId])

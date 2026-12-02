@@ -314,7 +314,7 @@ class ObjectPage extends GenericPage
         for ($i = 1; $i <= MAX_SPELL_EFFECTS; $i++)          // EQWOW - MergedWorlds extended-effects
             $conditions[] = ['AND', ['effect'.$i.'Id', [50, 76, 104, 105, 106, 107]], ['effect'.$i.'MiscValue', $this->typeId]];
 
-        $summons = new SpellList($conditions);
+        $summons = new SpellList(ReverseLookup::narrow(ReverseLookup::MISC_VALUE, $this->typeId, $conditions));   // EQWOW - pregenerated lookup instead of a full scan
         if (!$summons->error)
         {
             $this->extendGlobalData($summons->getJSGlobals(GLOBALINFO_SELF | GLOBALINFO_RELATED));
