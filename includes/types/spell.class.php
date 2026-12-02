@@ -2498,7 +2498,7 @@ class SpellListFilter extends Filter
         'sc'    => [parent::V_RANGE,    [0, 6],                                          true ], // magic schools
         'dt'    => [parent::V_LIST,     [[1, 6], 9],                                     false], // dispel types
         'me'    => [parent::V_RANGE,    [1, 31],                                         false], // mechanics
-        'eqc'    => [parent::V_RANGE,   [1, 14],                                         false], // EQWOW: learnable by EQ classId (1-14)
+        'eqc'    => [parent::V_RANGE,   [1, 15],                                         false], // EQWOW: learnable by EQ classId (1-15)
         'mineql' => [parent::V_RANGE,   [1, 99],                                         false], // EQWOW: EQ learn level min (from spell scrolls)
         'maxeql' => [parent::V_RANGE,   [1, 99],                                         false], // EQWOW: EQ learn level max (from spell scrolls)
         'roj'    => [parent::V_RANGE,   [0, 4999],                                       false], // ROWOW: in the skill tree of Ragnarok job id (?_ragnarok_job)

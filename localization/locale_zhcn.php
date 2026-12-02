@@ -392,7 +392,7 @@ $lang = array(
         'dt'            => [null, "魔法", "诅咒", "疾病", "中毒", "潜行", "隐形", "魔法, 诅咒, 疾病, 中毒", "法术 (NPC)", "激怒"],
         'sc'            => ["物理", "神圣", "火焰", "自然", "冰霜", "暗影", "奥术"],
         'cl'            => [null, "战士", "圣骑士", "猎人", "潜行者", "牧师", "死亡骑士", "萨满祭司", "法师", "术士", null, "德鲁伊"],
-        'eqcl'          => [null, "Warrior", "Cleric", "Paladin", "Ranger", "Shadow Knight", "Druid", "Monk", "Bard", "Rogue", "Shaman", "Necromancer", "Wizard", "Magician", "Enchanter"], // EQWOW: EQ classes (server ids 1-14, mask bit = 1 << (id - 1))
+        'eqcl'          => [null, "Warrior", "Cleric", "Paladin", "Ranger", "Shadow Knight", "Druid", "Monk", "Bard", "Rogue", "Shaman", "Necromancer", "Wizard", "Magician", "Enchanter", "Beastlord"], // EQWOW: EQ classes (server ids 1-15, mask bit = 1 << (id - 1))
         'eqClass'       => "EQ class",                      // EQWOW
         'eqLearnLevel'  => "EQ learn level",                // EQWOW
         'eqClasses'     => "EverQuest Classes",             // MergedWorlds: ?everquest-classes, ?everquest-class=<id>

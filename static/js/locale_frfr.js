@@ -146,7 +146,8 @@ var mn_eqclasses = [
     [11,"Necromancer","?everquest-class=11",,{className:"c9",tinyIcon:"class_warlock"}],
     [12,"Wizard","?everquest-class=12",,{className:"c8",tinyIcon:"class_mage"}],
     [13,"Magician","?everquest-class=13",,{className:"c8",tinyIcon:"class_mage"}],
-    [14,"Enchanter","?everquest-class=14",,{className:"c5",tinyIcon:"class_priest"}]
+    [14,"Enchanter","?everquest-class=14",,{className:"c5",tinyIcon:"class_priest"}],
+    [15,"Beastlord","?everquest-class=15",,{className:"c3",tinyIcon:"class_hunter"}]
 ];
 // MergedWorlds: Database > Items by game of origin - global.js (g_mwBuildItemMenus) builds mn_items from the WoW categories below
 // (mn_items), these names, the Ragnarok Online categories (?_ragnarok_item.roCategory, item filter cr=322), mn_eqclasses and mn_rojobs

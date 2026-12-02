@@ -278,7 +278,7 @@ class Game
 
     // primary (baked-in) EQ class per WoW class from mod_everquest_classmap - every WoW class
     // always is its eqclass_base, so "usable by <WoW class>" includes that EQ class' items
-    // [wowClassId => eqClassId (1-14)], empty when the mod tables are absent
+    // [wowClassId => eqClassId (1-15)], empty when the mod tables are absent
     public static function eqPrimaryClasses() : array
     {
         static $map = null;

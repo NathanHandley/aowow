@@ -408,7 +408,7 @@ $lang = array(
             'id'         => "EQ class id",
             'none'       => "None"
         ),
-        'eqcl'          => [null, "Warrior", "Cleric", "Paladin", "Ranger", "Shadow Knight", "Druid", "Monk", "Bard", "Rogue", "Shaman", "Necromancer", "Wizard", "Magician", "Enchanter"], // EQWOW: EQ classes (server ids 1-14, mask bit = 1 << (id - 1))
+        'eqcl'          => [null, "Warrior", "Cleric", "Paladin", "Ranger", "Shadow Knight", "Druid", "Monk", "Bard", "Rogue", "Shaman", "Necromancer", "Wizard", "Magician", "Enchanter", "Beastlord"], // EQWOW: EQ classes (server ids 1-15, mask bit = 1 << (id - 1))
         'eqClass'       => "EQ class",                      // EQWOW
         'eqLearnLevel'  => "EQ learn level",                // EQWOW
         'ra'            => [-2 => "Horde", -1 => "Alliance", null, "Human", "Orc", "Dwarf", "Night Elf", "Undead", "Tauren", "Gnome", "Troll", null, "Blood Elf", "Draenei"],       // ChrRaces.dbc
@@ -1849,7 +1849,7 @@ $lang = array(
                 1 => "Warrior",         2 => "Cleric",          3 => "Paladin",         4 => "Ranger",
                 5 => "Shadow Knight",   6 => "Druid",           7 => "Monk",            8 => "Bard",
                 9 => "Rogue",           10 => "Shaman",         11 => "Necromancer",    12 => "Wizard",
-                13 => "Magician",       14 => "Enchanter"
+                13 => "Magician",       14 => "Enchanter",       15 => "Beastlord"
             ),
               0 => "Uncategorized"
         ),

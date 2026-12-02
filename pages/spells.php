@@ -44,7 +44,7 @@ class SpellsPage extends GenericPage
         -9  => true,                                        // GM Abilities
         -11 => [6, 8, 10],                                  // Proficiencies [Weapon, Armor, Language]
         -13 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 11],             // Glyphs => Class (GlyphType via filter)
-        -15 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], // EQWOW: EQ Class Spells => EQ class id
+        -15 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], // EQWOW: EQ Class Spells => EQ class id
         -16 => array(                                       // ROWOW: Ragnarok Skills => RO job id (?_ragnarok_job) => [1: active, 2: passive]
             0 => [1, 2], 1 => [1, 2], 2 => [1, 2], 3 => [1, 2], 4 => [1, 2], 5 => [1, 2], 6 => [1, 2], 7 => [1, 2],
             8 => [1, 2], 9 => [1, 2], 10 => [1, 2], 11 => [1, 2], 12 => [1, 2], 14 => [1, 2], 15 => [1, 2], 16 => [1, 2],

@@ -2083,7 +2083,7 @@ class ItemListFilter extends Filter
         'ma'    => [parent::V_EQUAL,    1,                                               false], // match any / all filter
         'ubr'   => [parent::V_CALLBACK, 'cbUsableByRow',                                 true ], // MergedWorlds: "usable by" rows <game>.<side>.<class>[.<a|o> connector to the next row] (cbUsableByRow)
         'ub'    => [parent::V_LIST,     [[1, 9], 11],                                    false], // usable by classId (MergedWorlds: old URLs; read as a ubr row)
-        'ubeq'  => [parent::V_RANGE,    [1, 14],                                         false], // EQWOW: usable by EQ classId (1-14) (MergedWorlds: old URLs; read as a ubr row)
+        'ubeq'  => [parent::V_RANGE,    [1, 15],                                         false], // EQWOW: usable by EQ classId (1-15) (MergedWorlds: old URLs; read as a ubr row)
         'ubop'  => [parent::V_EQUAL,    1,                                               false], // EQWOW: ub/ubeq connector (unset: OR, 1: AND) (MergedWorlds: old URLs; read as a ubr row connector)
         'eqi'   => [parent::V_LIST,     [1, 2, 3, 4],                                    false], // EQWOW: item origin (1: EverQuest only, 2: WoW only, 3: Ragnarok Online only (ROWOW), 4: WoW and EverQuest, unset: all)
         'qu'    => [parent::V_RANGE,    [0, 7],                                          true ], // quality ids
@@ -2277,7 +2277,7 @@ class ItemListFilter extends Filter
     }
 
     // MergedWorlds - validates and normalizes one "usable by" row token: <game>.<side>.<class>[.<a|o>]
-    //   game  0 blank (a WoW class as MergedWorlds plays it: its WoW items and its primary EQ class' items), 1 EverQuest (EQ class 1-14),
+    //   game  0 blank (a WoW class as MergedWorlds plays it: its WoW items and its primary EQ class' items), 1 EverQuest (EQ class 1-15),
     //         2 World of Warcraft (the WoW class by WoW's own rules), 3 Ragnarok Online (RO job id, ?_ragnarok_job)
     //   side  0 none, else as the old 'si' (1, 2, 3, -1, -2); blank and World of Warcraft rows only
     //   class empty: any (a row needs a class or a side)
@@ -2301,7 +2301,7 @@ class ItemListFilter extends Filter
             $ok  = match ($game)
             {
                 self::UB_GAME_ANY, self::UB_GAME_WOW => isset($this->ubFilter[$cls]),
-                self::UB_GAME_EQ                     => $cls >= 1 && $cls <= 14,
+                self::UB_GAME_EQ                     => $cls >= 1 && $cls <= 15,
                 self::UB_GAME_RO                     => (Ragnarok::jobs()[$cls]['itemJobIdx'] ?? -1) >= 0
             };
             if (!$ok)

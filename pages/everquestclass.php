@@ -4,7 +4,7 @@ if (!defined('AOWOW_REVISION'))
     die('illegal access');
 
 
-// MergedWorlds - one EverQuest class: ?everquest-class=<EQ class id 1-14> - the WoW classes it belongs to (mod_everquest_classmap),
+// MergedWorlds - one EverQuest class: ?everquest-class=<EQ class id 1-15> - the WoW classes it belongs to (mod_everquest_classmap),
 // the items it may use (?_everquest_item.eqClassMask, as the item filter's "Usable by" EverQuest rows) and its spells (?_everquest_spell_learn)
 // menuId 105: EverQuest Classes  g_initPath()
 //  tabId   0: Database           g_initHeader()
@@ -24,7 +24,7 @@ class EverquestclassPage extends GenericPage
         parent::__construct($pageCall, $id);
 
         $this->classId = is_numeric($id) ? intVal($id) : 0;
-        if ($this->classId < 1 || $this->classId > 14 || !Lang::game('eqcl', $this->classId))
+        if ($this->classId < 1 || $this->classId > 15 || !Lang::game('eqcl', $this->classId))
             $this->notFound(Lang::game('eqClassPage', 'class'), Lang::game('eqClassPage', 'notFound'));
 
         $this->name = Lang::game('eqcl', $this->classId);
@@ -45,7 +45,7 @@ class EverquestclassPage extends GenericPage
         {
             $map['primary'][$r['eqclass_base']][]          = (int)$r['wowclass'];
             $map['second'][$r['eqclass_defaultsecond']][]  = (int)$r['wowclass'];
-            for ($i = 1; $i <= 14; $i++)
+            for ($i = 1; $i <= 15; $i++)
                 if ($r['eqclass_eligiblesecond_mask'] & (1 << ($i - 1)))
                     $map['eligible'][$i][] = (int)$r['wowclass'];
         }

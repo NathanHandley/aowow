@@ -17,8 +17,8 @@ if (!CLI)
                                   RequiredLevel is the EQ learn level) and from the mod's level-1
                                   auto-learn table.
 
-    EQ class ids (1-14): Warrior, Cleric, Paladin, Ranger, Shadow Knight, Druid, Monk, Bard, Rogue,
-                         Shaman, Necromancer, Wizard, Magician, Enchanter
+    EQ class ids (1-15): Warrior, Cleric, Paladin, Ranger, Shadow Knight, Druid, Monk, Bard, Rogue,
+                         Shaman, Necromancer, Wizard, Magician, Enchanter, Beastlord
 */
 
 CLISetup::registerSetup("sql", new class extends SetupScript
@@ -90,7 +90,7 @@ CLISetup::registerSetup("sql", new class extends SetupScript
 
         $learnRows = [];
         foreach ($scrolls as $itemId => $scroll)
-            for ($clsId = 1; $clsId <= 14; $clsId++)
+            for ($clsId = 1; $clsId <= 15; $clsId++)
                 if ($scroll['AllowedEQClassMask'] & (1 << ($clsId - 1)))
                     $learnRows[] = [$scroll['spellId'], $clsId, $scroll['RequiredLevel'], $itemId];
 

@@ -4,7 +4,7 @@ if (!defined('AOWOW_REVISION'))
     die('illegal access');
 
 
-// MergedWorlds - the EverQuest classes: ?everquest-classes (EQ class ids 1-14 as mod-everquest numbers them, Lang::game('eqcl'))
+// MergedWorlds - the EverQuest classes: ?everquest-classes (EQ class ids 1-15 as mod-everquest numbers them, Lang::game('eqcl'))
 // menuId 105: EverQuest Classes  g_initPath()
 //  tabId   0: Database           g_initHeader()
 class EverquestclassesPage extends GenericPage
@@ -30,7 +30,7 @@ class EverquestclassesPage extends GenericPage
         $spellCount = DB::Aowow()->selectCol('SELECT `eqClass` AS ARRAY_KEY, COUNT(*) FROM ?_everquest_spell_learn GROUP BY `eqClass`');
         // as many as the item list behind the link finds
         foreach (DB::Aowow()->selectCol('SELECT e.`eqClassMask` FROM ?_everquest_item e JOIN ?_items i ON i.`id` = e.`id` WHERE (i.`cuFlags` & ?d) = 0', CUSTOM_EXCLUDE_FOR_LISTVIEW) as $mask)
-            for ($i = 1; $i <= 14; $i++)
+            for ($i = 1; $i <= 15; $i++)
                 if ($mask & (1 << ($i - 1)))
                     $itemCounts[$i] = ($itemCounts[$i] ?? 0) + 1;
 
