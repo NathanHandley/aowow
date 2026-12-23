@@ -779,6 +779,10 @@ class ItemPage extends genericPage
         if ($_ = $this->subject->getField('itemset'))
             $conditions[1][] = ['AND', ['slot', $_slot], ['itemset', $_]];
 
+        // COHWOW - class, slot and quality say nothing about a City of Heroes item: only the same one at its other levels
+        if (Game::isCohItem($this->typeId))
+            $conditions[1] = ['name_loc0', $this->subject->getField('name_loc0')];
+
         $saItems = new ItemList($conditions);
         if (!$saItems->error)
         {
