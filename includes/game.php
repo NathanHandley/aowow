@@ -282,7 +282,8 @@ class Game
         Type::ACHIEVEMENT => 4999,
         Type::CHR_RACE    => 99,
         Type::SKILL       => 809,
-        Type::SOUND       => 21999
+        Type::SOUND       => 21999,
+        Type::CURRENCY    => 341
     );
 
     public static function isWarcraftId(int $type, int $id) : bool
