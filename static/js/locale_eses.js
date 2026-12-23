@@ -3399,6 +3399,7 @@ var LANG = {
 
     mapper_relevantlocs:   "Lugares relevantes",
     mapper_entiretyinzone: "La misión al completo transcurre en $$",
+    mapper_map:            "mapa",
     mapper_happensin:      "Esta misión ocurre en $$.",
     mapper_objectives: {
         ox:       "Esta misión tiene objetivos en $$.",

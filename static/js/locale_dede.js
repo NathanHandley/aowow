@@ -3399,6 +3399,7 @@ var LANG = {
 
     mapper_relevantlocs:   "Betreffende Orte",
     mapper_entiretyinzone: "Die ganze Quest findet statt in $$",
+    mapper_map:            "Karte",
     mapper_happensin:      "Teil dieser Quest findet statt in $$.",
     mapper_objectives: {
         ox:       "Diese Quest hat Ziele in $$.",

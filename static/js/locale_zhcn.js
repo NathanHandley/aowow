@@ -3453,6 +3453,7 @@ var LANG = {
 
     mapper_relevantlocs:   "相关地点",
     mapper_entiretyinzone: "此任务完整发生于$$",
+    mapper_map:            "地图",
     mapper_happensin:      "此任务部分发生于$$。",
     mapper_objectives: {
         ox:       "该任务在$$有目标。",

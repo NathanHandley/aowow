@@ -3400,6 +3400,7 @@ var LANG = {
 
     mapper_relevantlocs:   "Emplacements pertinents",
     mapper_entiretyinzone: "L'entièreté de cette quête se déroule dans $$",
+    mapper_map:            "carte",
     mapper_happensin:      "Une partie de cette quête se déroule dans $$.",
     mapper_objectives: {
         ox:       "Cette quête a des objectifs dans $$.",

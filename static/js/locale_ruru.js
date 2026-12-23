@@ -3400,6 +3400,7 @@ var LANG = {
 
     mapper_relevantlocs:   "Связанные местности",
     mapper_entiretyinzone: "Действия этого задания происходят в $$",
+    mapper_map:            "карта",
     mapper_happensin:      "Часть этого задания происходит в $$.",
     mapper_objectives: {
         ox:       "Цели этого задания находятся в $$.",
