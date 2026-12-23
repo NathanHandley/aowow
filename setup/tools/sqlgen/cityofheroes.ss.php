@@ -14,22 +14,25 @@ if (!CLI)
                   repeated layouts of an event map stay reachable by link, but in no list, menu or search
     ?_creature  - doors, transports, cars, mission props and nameless entries leave the lists: the converter gives a door or prop creature
                   type 10 and a car 9, a character 7
+    ?_coh_item  - what kind of thing an item is (CityOfHeroes::CATEGORIES), for the item filter and the menu
+    ?_coh_drop  - the ranks whose defeat gives an item, with the levels and the chance (CityOfHeroes::tableSets, the module's own roll on average)
 */
 
 CLISetup::registerSetup("sql", new class extends SetupScript
 {
     protected $info = array(
-        'cityofheroes' => [[], CLISetup::ARGV_PARAM, 'Sorts City of Heroes zones and creatures from the COHWOW mod tables in the world db.']
+        'cityofheroes' => [[], CLISetup::ARGV_PARAM, 'Sorts City of Heroes zones, creatures, items and drops from the COHWOW mod tables in the world db.']
     );
 
-    protected $worldDependency = ['creature_template', 'mod_cityofheroes_map'];
-    protected $setupAfter      = [['creature', 'zones'], []];
+    protected $worldDependency = ['creature_template', 'mod_cityofheroes_map', 'mod_cityofheroes_boost', 'mod_cityofheroes_boost_item', 'mod_cityofheroes_boost_set_piece', 'mod_cityofheroes_recipe',
+                                  'mod_cityofheroes_salvage', 'mod_cityofheroes_inspiration', 'mod_cityofheroes_item_set', 'mod_cityofheroes_reward_drop', 'mod_cityofheroes_creature_template'];
+    protected $setupAfter      = [['creature', 'zones', 'items', 'source'], []];
 
     private const MAX_LEVEL = 50;                           // City of Heroes' own; a zone without an upper limit has 999
 
     public function generate(array $ids = []) : bool
     {
-        return $this->zones() && $this->creatures();
+        return $this->zones() && $this->creatures() && $this->items() && $this->drops();
     }
 
     private function zones() : bool
@@ -80,13 +83,15 @@ CLISetup::registerSetup("sql", new class extends SetupScript
         $n = $hidden = 0;
         foreach (Game::COH_CREATURE_ID_RANGES as [$min, $max])
         {
-            $rows = DB::World()->select('SELECT `entry` AS ARRAY_KEY, `name`, `type`, `ScriptName` FROM creature_template WHERE `entry` BETWEEN ?d AND ?d', $min, $max);
+            $rows = DB::World()->select('SELECT `entry` AS ARRAY_KEY, `name`, `type`, `ScriptName`, `flags_extra` FROM creature_template WHERE `entry` BETWEEN ?d AND ?d', $min, $max);
             $hide = array_keys(array_filter($rows, fn($r) =>
                 in_array($r['type'], [9, 10]) ||                                                       // cars; doors, transports, props
+                $r['flags_extra'] & 0x80 ||                                                            // triggers
                 in_array($r['ScriptName'], ['npc_coh_civilian', 'npc_coh_halloween_door']) ||          // passers-by without a name; doors in October
                 in_array(trim($r['name'], ' ?'), ['', 'Store']) ||                                     // "Store": what a shop's owner opens
                 strpos($r['name'], 'COHHero_') === 0                                                   // the bodies of the heroes themselves
             ));
+            DB::Aowow()->query('UPDATE ?_creature SET `cuFlags` = `cuFlags` & ~?d WHERE `id` BETWEEN ?d AND ?d', CUSTOM_EXCLUDE_FOR_LISTVIEW, $min, $max);
             foreach (array_chunk($hide, 5000) as $chunk)
                 DB::Aowow()->query('UPDATE ?_creature SET `cuFlags` = `cuFlags` | ?d WHERE `id` IN (?a)', CUSTOM_EXCLUDE_FOR_LISTVIEW, $chunk);
 
@@ -95,6 +100,138 @@ CLISetup::registerSetup("sql", new class extends SetupScript
         }
 
         CLI::write('[cityofheroes] creatures: '.($n - $hidden).' listed, '.$hidden.' doors, props and nameless ones not');
+
+        return true;
+    }
+
+    private function items() : bool
+    {
+        DB::Aowow()->query('DROP TABLE IF EXISTS ?_coh_item');
+        DB::Aowow()->query('CREATE TABLE ?_coh_item (`id` mediumint unsigned NOT NULL, `category` smallint unsigned NOT NULL COMMENT "CityOfHeroes::CATEGORIES", PRIMARY KEY (`id`), KEY `idx_category` (`category`)) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4');
+
+        $kinds = [];
+        $isSet = array_flip(DB::World()->selectCol('SELECT DISTINCT `BoostName` FROM mod_cityofheroes_boost_set_piece'));
+        foreach (DB::World()->select('SELECT `ItemID`, `BoostName` FROM mod_cityofheroes_boost_item') as $r)
+            $kinds[$r['ItemID']] = $this->boostCategory(explode('.', $r['BoostName'])[1] ?? '', isset($isSet[$r['BoostName']]));
+
+        foreach (DB::World()->selectCol('SELECT `ItemID` AS ARRAY_KEY, `TabName` FROM mod_cityofheroes_recipe') as $id => $tab)
+            $kinds[$id] = $tab == 'Invention' ? 202 : 201;
+        foreach (DB::World()->selectCol('SELECT `ItemID` AS ARRAY_KEY, `Rarity` FROM mod_cityofheroes_salvage') as $id => $rarity)
+            $kinds[$id] = ['Uncommon' => 302, 'Rare' => 303, 'VeryRare' => 304][$rarity] ?? 301;
+        foreach (DB::World()->selectCol('SELECT DISTINCT `ItemID` FROM mod_cityofheroes_inspiration') as $id)
+            $kinds[$id] = 400;
+
+        if (!$kinds)
+        {
+            CLI::write('[cityofheroes] no City of Heroes item found', CLI::LOG_ERROR);
+            return false;
+        }
+
+        foreach (array_chunk(array_keys($kinds), 5000) as $chunk)
+            DB::Aowow()->query('INSERT INTO ?_coh_item (`id`, `category`) VALUES '.implode(', ', array_map(fn($id) => '('.(int)$id.', '.$kinds[$id].')', $chunk)));
+
+        // the "source" step knows Warcraft's loot, vendors and quests only and calls all of these unavailable to players
+        DB::Aowow()->query('UPDATE ?_items SET `cuFlags` = `cuFlags` & ~?d WHERE `id` BETWEEN ?d AND ?d', CUSTOM_UNAVAILABLE, Game::COH_ITEM_ID_MIN, Game::COH_ITEM_ID_MAX);
+
+        $n = array_count_values($kinds);
+        ksort($n);
+        CLI::write('[cityofheroes] items: '.implode(', ', array_map(fn($c, $x) => CityOfHeroes::categoryName($c).' '.$x, array_keys($n), $n)));
+
+        return true;
+    }
+
+    // an enhancement's kind by its power's name: Generic_Damage, Natural_Magic_Damage, Natural_Damage, Crafted_Damage, Crafted_Devastation_A, Attuned_..
+    private function boostCategory(string $name, bool $isSetPiece) : int
+    {
+        $origin = '(Natural|Magic|Science|Mutation|Technology)';
+        if (strpos($name, 'Attuned_Superior_') === 0 || strpos($name, 'Superior_') === 0)
+            return 107;
+        if (strpos($name, 'Attuned_') === 0)
+            return 106;
+        if ($isSetPiece)
+            return 105;
+        if (strpos($name, 'Generic_') === 0)
+            return 101;
+        if (preg_match('/^'.$origin.'_'.$origin.'_/', $name))
+            return 102;
+        if (preg_match('/^'.$origin.'_/', $name))
+            return 103;
+
+        return strpos($name, 'Crafted_') === 0 ? 104 : 108;
+    }
+
+    private function drops() : bool
+    {
+        DB::Aowow()->query('DROP TABLE IF EXISTS ?_coh_drop');
+        DB::Aowow()->query('CREATE TABLE ?_coh_drop (`item` mediumint unsigned NOT NULL, `sort` tinyint unsigned NOT NULL, `rank` varchar(32) NOT NULL, `minLevel` tinyint unsigned NOT NULL, `maxLevel` tinyint unsigned NOT NULL,
+            `chance` float NOT NULL COMMENT "best average number per defeat", `groups` text NOT NULL COMMENT "villain groups; empty: all", `origins` varchar(64) NOT NULL COMMENT "hero origins; empty: all", PRIMARY KEY (`item`, `sort`)) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4');
+
+        CityOfHeroes::preload();
+
+        // villain groups every table treats alike are one: ask for the first of them
+        $lists  = DB::World()->selectCol('SELECT DISTINCT `VillainGroups` FROM mod_cityofheroes_reward_drop WHERE `VillainGroups` <> ""');
+        $alike  = [];
+        foreach (DB::World()->selectCol('SELECT DISTINCT `VillainGroup` FROM mod_cityofheroes_creature_template') as $g)
+            $alike[implode(',', array_keys(array_filter($lists, fn($l) => in_array(strtolower($g), array_map('strtolower', array_map('trim', explode(',', $l)))))))][] = $g;
+
+        $total = 0;
+        foreach (CityOfHeroes::ranks() as $sort => $rank)
+        {
+            $items = [];                                    // item => [levels, best, groups, origins]
+            for ($level = 1; $level <= CityOfHeroes::MAX_VILLAIN_LEVEL; $level++)
+            {
+                foreach ($alike as $k => $groups)
+                {
+                    $all = $byOrigin = [];
+                    foreach ([$rank, $rank.'_Salvage'] as $table)
+                        foreach (CityOfHeroes::setsForGroup($table, $level, $groups[0]) as $s)
+                            foreach ($s['items'] as $i => $n)
+                                if (!$s['origins'])
+                                    $all[$i] = ($all[$i] ?? 0) + $n;
+                                else
+                                    foreach ($s['origins'] as $o)
+                                        $byOrigin[$i][$o] = ($byOrigin[$i][$o] ?? 0) + $n;
+
+                    foreach ($all + $byOrigin as $i => $_)
+                    {
+                        $x = &$items[$i];
+                        $x['min'] ??= $level;
+                        $x['max']   = $level;
+                        $x['best']  = max($x['best'] ?? 0, ($all[$i] ?? 0) + (isset($byOrigin[$i]) ? max($byOrigin[$i]) : 0));
+                        if (isset($all[$i]))
+                            $x['groups'][$k] = true;        // whoever defeats one of these groups
+                        else
+                            foreach ($byOrigin[$i] as $o => $_)
+                                $x['origins'][$o] = true;
+                        unset($x);
+                    }
+                }
+            }
+
+            $rows = [];
+            foreach ($items as $i => $x)
+            {
+                // from every group only for a hero of the origin, from some groups for anyone
+                $groups  = $x['groups'] ?? [];
+                $origins = $x['origins'] ?? [];
+                $names   = !$groups || count($groups) == count($alike) ? [] : array_merge(...array_map(fn($k) => $alike[$k], array_keys($groups)));
+                sort($names);
+                $rows[]  = '('.$i.', '.$sort.', '.DB::Aowow()->escape($rank).', '.$x['min'].', '.$x['max'].', '.sprintf('%.8F', $x['best']).', '.DB::Aowow()->escape(implode(',', $names)).', '.DB::Aowow()->escape(count($groups) == count($alike) ? '' : implode(', ', array_keys($origins))).')';
+            }
+
+            foreach (array_chunk($rows, 2000) as $chunk)
+                DB::Aowow()->query('INSERT INTO ?_coh_drop VALUES '.implode(', ', $chunk));
+
+            $total += count($rows);
+        }
+
+        if (!$total)
+        {
+            CLI::write('[cityofheroes] no drop found', CLI::LOG_ERROR);
+            return false;
+        }
+
+        CLI::write('[cityofheroes] drops: '.DB::Aowow()->selectCell('SELECT COUNT(DISTINCT `item`) FROM ?_coh_drop').' items in '.$total.' rows, '.count($alike).' kinds of villain groups');
 
         return true;
     }

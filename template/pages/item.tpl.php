@@ -80,6 +80,32 @@ if (!empty($this->subItems)):
 endif;
 
 $this->brick('book');
+
+// COHWOW begin - which villains give it: by rank and level (?_coh_drop)
+if ($this->cohDrops):
+    $hasWho = array_filter(array_column($this->cohDrops, 'groups')) || array_filter(array_column($this->cohDrops, 'origins'));
+?>
+
+                <h3 class="clear">Dropped by</h3>
+                <div>City of Heroes villains drop things <b>by rank and level, not per character</b>: any villain of the rank and level can give this. The chance is the best average for one defeat; it can be lower at other levels.</div>
+                <div class="pad"></div>
+                <table class="grid" style="width: auto">
+                    <tr><th>Rank</th><th>Villain level</th><th>Chance, at best</th><?=$hasWho ? '<th>Only</th>' : ''; ?></tr>
+<?php
+    foreach ($this->cohDrops as $d)
+    {
+        $who = [];
+        if ($d['origins'])
+            $who[] = 'heroes of '.$d['origins'].' origin'.($d['groups'] ? ', or anyone from: ' : '');
+        if ($d['groups'])
+            $who[] = $d['groups'];
+        echo '                    <tr><td>'.$d['rank'].'</td><td>'.$d['minLevel'].($d['minLevel'] == $d['maxLevel'] ? '' : ' - '.$d['maxLevel']).'</td><td>'.$d['chance'].'</td>'.($hasWho ? '<td>'.Util::htmlEscape(implode('', $who)).'</td>' : '')."</tr>\n";
+    }
+?>
+                </table>
+<?php
+endif;
+// COHWOW end
 ?>
 
                 <h2 class="clear"><?=Lang::main('related'); ?></h2>

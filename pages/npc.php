@@ -23,6 +23,7 @@ class NpcPage extends GenericPage
     protected $worldBoss    = null;                         // EQWOW - open world raid boss scaling (stats box, open world drops tab)
     protected $eqCombat     = null;                         // EQWOW - Flurry / Rampage / Area Rampage
     protected $eqMovement   = [];                           // EQWOW - how its EQ grid / roam box moves it
+    protected $cohDrops     = null;                         // COHWOW - what a villain gives by rank and level
     protected $subname      = '';
 
     protected $type          = Type::NPC;
@@ -196,6 +197,26 @@ class NpcPage extends GenericPage
             if ($roExp['mvp'])
                 $infobox[] = 'MVP experience'.Lang::main('colon').Lang::nf($roExp['mvp']);
         }
+
+        // COHWOW - a City of Heroes villain: group, rank, and the experience and influence for one hero alone at its lowest and highest level
+        if ($cohVillain = CityOfHeroes::villain($this->typeId))
+        {
+            $cohLevels = array_unique([max(1, (int)$this->subject->getField('minLevel')), max(1, (int)$this->subject->getField('maxLevel'))]);
+            if ($cohVillain['group'])
+                $infobox[] = 'Villain group'.Lang::main('colon').CityOfHeroes::groupName($cohVillain['group']);
+            if ($cohVillain['rank'])
+                $infobox[] = 'City of Heroes rank'.Lang::main('colon').CityOfHeroes::rankName($cohVillain['rank']);
+
+            $cohRewards = array_map(fn($l) => CityOfHeroes::reward($cohVillain, $l), $cohLevels);
+            foreach (['Experience', 'Influence'] as $i => $name)
+                if (max(array_column($cohRewards, $i)))
+                    $infobox[] = $name.Lang::main('colon').implode(' - ', array_map(Lang::nf(...), array_unique(array_column($cohRewards, $i))));
+
+            $this->cohDrops = CityOfHeroes::dropSummary($cohVillain, min($cohLevels), max($cohLevels));
+        }
+
+        if (CityOfHeroes::hasShop($this->typeId) && !CityOfHeroes::sells($this->typeId))
+            $infobox[] = 'Shop'.Lang::main('colon').'buys from you, sells nothing';
 
         // is Vehicle
         if ($this->subject->getField('vehicleId'))
@@ -707,6 +728,23 @@ class NpcPage extends GenericPage
             }
         }
 
+        // COHWOW - the villain's powers
+        if ($cohPowers = CityOfHeroes::powers($this->typeId))
+        {
+            $cohSpells = new SpellList(array(['id', $cohPowers], Cfg::get('SQL_LIMIT_NONE')));
+            if (!$cohSpells->error)
+            {
+                $this->extendGlobalData($cohSpells->getJSGlobals(GLOBALINFO_SELF | GLOBALINFO_RELATED));
+                $hasAbilities   = in_array('abilities', array_column(array_column($this->lvTabs, 1), 'id'));
+                $this->lvTabs[] = [SpellList::$brickFile, array(
+                    'data'       => array_values($cohSpells->getListviewData()),
+                    'name'       => $hasAbilities ? 'Powers' : '$LANG.tab_abilities',
+                    'id'         => $hasAbilities ? 'abilities-coh' : 'abilities',
+                    'hiddenCols' => ['reagents', 'skill', 'level', 'source']
+                )];
+            }
+        }
+
         // ROWOW begin - the RO monster's skills: one row a mob_skill_db use (a skill may be used at two levels, or in two states)
         if ($roSkills)
         {
@@ -861,6 +899,35 @@ class NpcPage extends GenericPage
             else
                 trigger_error('NPC '.$this->typeId.' is flagged as trainer, but doesn\'t have any spells set', E_USER_WARNING);
         }
+
+        // COHWOW begin - a City of Heroes person's shop hangs on the person or on the contact it is; prices are Influence
+        if ($cohSells = CityOfHeroes::sells($this->typeId))
+        {
+            $cohItems = new ItemList(array(['i.id', array_keys($cohSells)], Cfg::get('SQL_LIMIT_NONE')));
+            if (!$cohItems->error)
+            {
+                $this->extendGlobalData($cohItems->getJSGlobals(GLOBALINFO_SELF | GLOBALINFO_RELATED));
+                $rows = $cohItems->getListviewData();
+                foreach ($rows as $id => &$row)
+                    $row = array_merge($row, ['cohprice' => $cohSells[$id]['price'], 'cohrel' => $cohSells[$id]['rel'] ?: 'Everyone', 'cohpage' => $cohSells[$id]['page'] ?: '-']);
+                unset($row);
+
+                $extraCols = ["\$Listview.funcBox.createSimpleCol('cohprice', 'Influence', '10%', 'cohprice')"];
+                if (array_filter(array_column($cohSells, 'rel')))
+                    $extraCols[] = "\$Listview.funcBox.createSimpleCol('cohrel', 'Sold to', '10%', 'cohrel')";
+                if (array_filter(array_column($cohSells, 'page')))
+                    $extraCols[] = "\$Listview.funcBox.createSimpleCol('cohpage', 'Shop page', '20%', 'cohpage')";
+
+                $this->lvTabs[] = [ItemList::$brickFile, array(
+                    'data'       => array_values($rows),
+                    'name'       => '$LANG.tab_sells',
+                    'id'         => 'sells-coh',
+                    'extraCols'  => $extraCols,
+                    'hiddenCols' => ['source', 'side', 'slot', 'reqlevel']
+                )];
+            }
+        }
+        // COHWOW end
 
         // tab: sells
         if ($sells = DB::World()->selectCol('SELECT item FROM npc_vendor nv WHERE entry = ?d UNION SELECT item FROM game_event_npc_vendor genv JOIN creature c ON genv.guid = c.guid WHERE c.id = ?d', $this->typeId, $this->typeId))
