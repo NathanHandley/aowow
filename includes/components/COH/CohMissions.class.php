@@ -24,7 +24,8 @@ class CohMissions
         self::$list = [];
         $byKey = [];
         foreach (CohContacts::all() as $id => $c)
-            $byKey[$c['key']][] = $id;
+            foreach ($c['taskKeys'] as $key)
+                $byKey[$key][] = $id;
         if (!$byKey)
             return self::$list;
 

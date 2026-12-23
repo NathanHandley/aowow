@@ -61,6 +61,13 @@ class CohContacts
             WHERE    t.`Type` IN (?a) AND CONCAT(" ", t.`Flags`, " ") NOT LIKE "% taskflashbackonly %"
             GROUP BY ct.`ContactKey`, t.`Type`', array_keys(self::KINDS)
         );
+        // the ones a contact speaks for ("SubContact0", ...) stand nowhere themselves: their tasks are its own (Positron's two task forces)
+        $subs = DB::World()->select(
+           'SELECT   s.`ContactKey` AS ARRAY_KEY, c.`ContactKey` AS ARRAY_KEY2, c.`Flags` AS `flags`
+            FROM     mod_cityofheroes_contact_string s
+            JOIN     mod_cityofheroes_contact c ON c.`ContactKey` = s.`Text`
+            WHERE    s.`StringKey` REGEXP "^SubContact[0-9]$" AND c.`ContactKey` IN (?a)', array_keys($tasks)
+        );
         $zones = DB::Aowow()->select(
            'SELECT DISTINCT s.`typeId`, z.`id`, z.`name_loc0` AS `name` FROM ?_spawns s JOIN ?_zones z ON z.`id` = s.`areaId` WHERE s.`type` = ?d AND s.`typeId` IN (?a) ORDER BY z.`name_loc0`', Type::NPC, array_keys($rows)
         );
@@ -71,7 +78,15 @@ class CohContacts
 
             [$r['minLevel'], $r['maxLevel']] = self::levels((int)$r['minLevel'], (int)$r['maxLevel']);
             $r['profession'] = self::plain($r['profession']);
+            $r['taskKeys']   = [$r['key']];                 // itself, and the ones it speaks for
             $r['kinds']      = $tasks[$r['key']] ?? [];
+            foreach ($subs[$r['key']] ?? [] as $subKey => $sub)
+            {
+                $r['taskKeys'][] = $subKey;
+                $r['flags']     .= ' '.$sub['flags'];
+                foreach ($tasks[$subKey] as $kind => $n)
+                    $r['kinds'][$kind] = ($r['kinds'][$kind] ?? 0) + $n;
+            }
             $r['tasks']      = array_sum($r['kinds']);
             $r['zones']      = [];
             self::$list[$id] = $r;
@@ -160,7 +175,7 @@ class CohContacts
 
     private static function text(int $id, string $stringKey) : string
     {
-        return (string)DB::World()->selectCell('SELECT `Text` FROM mod_cityofheroes_contact_string WHERE `ContactKey` = ? AND `StringKey` = ?', self::all()[$id]['key'], $stringKey);
+        return (string)DB::World()->selectCell('SELECT `Text` FROM mod_cityofheroes_contact_string WHERE `ContactKey` IN (?a) AND `StringKey` = ? ORDER BY `ContactKey` = ? DESC, `ContactKey` LIMIT 1', self::all()[$id]['taskKeys'], $stringKey, self::all()[$id]['key']);
     }
 
     // a text without markup; "" for one that was never written, or that needs a player to be read ("{HeroName}")
