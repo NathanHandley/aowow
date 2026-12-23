@@ -87,6 +87,7 @@ return array(
     // the panel at the side
     'yourCharacter'   => "Your character",
     'who'             => "%s and %s, %s",
+    'built'           => "Rules of server build %s, read %s",
     'nothingYet'      => "Choose a class and its numbers appear here.",
     'bonusShort'      => "Bonus",
     'points'          => "Points spent",

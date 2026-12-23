@@ -33,6 +33,18 @@ MWB.stats = {
         return MWB.stats.metaTotals()[stat] || 0;
     },
 
+    // Player::GetClassBaseMana: the Primary's, else that of a Warcraft Secondary at its level, else the Paladin's; null if no active class uses mana
+    baseMana: function() {
+        var c = MWB.build.classes[0], level = MWB.build.levels[0], of = function(cls, lvl) { return ((g_mw_builder.stats[cls] || [])[lvl - 1] || [0, 0])[1]; }, mana;
+        if (!MWB.activeClasses().some(function(x) { return x[0][7]; }))
+            return null;
+
+        mana = of(c[6], level);
+        MWB.activeClasses(MWB.WOW).forEach(function(x) { mana = mana || of(x[0][1], x[2]); });
+
+        return mana || of(2, level);
+    },
+
     // [[name, value]..] of the Primary.  Warcraft and EverQuest: Player::UpdateMaxHealth, UpdateMaxPower
     base: function() {
         var S = MWB.stats, b = MWB.build, c = b.classes[0], level = b.levels[0], r = [], row;
@@ -46,10 +58,10 @@ MWB.stats = {
             for (var i = 0; i < 5; ++i)
                 attr[i] = row[2 + i] + race[i];
 
-            var health = row[0] + Math.min(20, attr[2]) + Math.max(0, attr[2] - 20) * 10, mana = row[1] + Math.min(20, attr[3]) + Math.max(0, attr[3] - 20) * 15;
+            var health = row[0] + Math.min(20, attr[2]) + Math.max(0, attr[2] - 20) * 10, mana = S.baseMana();
             r.push([g_builder.health, Math.floor((health + S.meta(S.HEALTH_FLAT)) * (1 + S.meta(S.HEALTH_PCT) / 100))]);
-            if (row[1] && c[7])
-                r.push([g_builder.mana, Math.floor((mana + S.meta(S.MANA_FLAT)) * (1 + S.meta(S.MANA_PCT) / 100))]);
+            if (mana !== null)
+                r.push([g_builder.mana, Math.floor((mana + Math.min(20, attr[3]) + Math.max(0, attr[3] - 20) * 15 + S.meta(S.MANA_FLAT)) * (1 + S.meta(S.MANA_PCT) / 100))]);
             for (i = 0; i < 5; ++i)
                 r.push([g_builder.attributes[i], attr[i]]);
         }
@@ -112,6 +124,8 @@ MWB.drawStats = function() {
         MWB.folded = [false, false];
         MWB.refresh();
     };
+
+    MWB.add(box, 'div', 'mwb-note q0', MWB.format(g_builder.built, g_mw_builder.built[0], g_mw_builder.built[1]));
 
     if (!classes.length)
         return;

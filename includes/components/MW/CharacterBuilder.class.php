@@ -16,7 +16,20 @@ class CharacterBuilder
     // mw_class.flags MW_CLASS_FLAG_NOT_OFFERED (MWClasses.h): in the registry, but no player can take it
     private const CLASS_NOT_OFFERED = 0x1;
 
-    // what the server knows from its code and its config only, no table has it
+    /* What the server knows from its code and its config only, no table has it.  Check these when one of them changes on the server:
+         in RULES below
+           metaPoints 80     config MW.Meta.MaxPoints
+           talentRate 2      config Rate.Talent
+           talentLevel 10    code   Player::CalculateTalentsPoints
+         in static/js/builder/
+           two different roles, a class needs one of them     core.js       MWClassMgr::HasClassMatrixAttributes and the class closed reasons (MWClasses.h, MW_CLASS_CLOSED_*)
+           the Secondary is another class, its level counts
+           up to the Primary's                                core.js       Player::_CheckSecondaryClassRequest
+           Warcraft Primary + EverQuest Secondary: Bonus      core.js       MWClassMgr::GetBonusClass
+           AA points: level - 1, any more from experience     abilities.js  mod-everquest
+           5 points in the rows above for each row            abilities.js  mod-everquest (AAs), DBC talents
+           health and mana from stamina and intellect         stats.js      Player::UpdateMaxHealth, UpdateMaxPower, GetClassBaseMana
+    */
     private const RULES = array(
         'metaPoints'  => 80,                                // MW.Meta.MaxPoints: floor(points x levels gained / (top level - 1)) of the Primary (MWMetaMgr::PointsFor)
         'talentRate'  => 2,                                 // Rate.Talent
@@ -121,7 +134,9 @@ class CharacterBuilder
                     $data['coh'][(int)$names[$l['DisplayName']]][] = round($l['MaxHitPoints'], 1);
         }
 
-        $data['meta'] = self::metaGrid($errors);
+        // the server writes its build here at every start: says which rules the page shows
+        $data['built'] = [(string)DB::World()->selectCell('SELECT `core_revision` FROM version LIMIT 1') ?: '?', date('Y-m-d')];
+        $data['meta']  = self::metaGrid($errors);
 
         return $data;
     }
