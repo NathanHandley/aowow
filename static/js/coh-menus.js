@@ -71,3 +71,26 @@ var mn_cohbadges = [];
                 break;
             }
 })();
+
+// Database > City of Heroes Archetypes: CohArchetypes::IDS (includes/components/COH/CohArchetypes.class.php)
+var mn_coharchetypes = [];
+
+(function() {
+    var groups = [
+        ['Heroes',          [[1, 'Blaster'], [3, 'Controller'], [5, 'Defender'], [8, 'Scrapper'], [11, 'Tanker']]],
+        ['Villains',        [[2, 'Brute'], [4, 'Corruptor'], [6, 'Dominator'], [7, 'Mastermind'], [10, 'Stalker']]],
+        ['Epic archetypes', [[14, 'Arachnos Soldier'], [15, 'Arachnos Widow'], [12, 'Peacebringer'], [13, 'Warshade']]]
+    ];
+    for (var i = 0; i < groups.length; ++i) {
+        mn_coharchetypes.push([, groups[i][0]]);
+        for (var j = 0; j < groups[i][1].length; ++j)
+            mn_coharchetypes.push([groups[i][1][j][0], groups[i][1][j][1], '?coh-archetype=' + groups[i][1][j][0]]);
+    }
+
+    if (typeof mn_database != 'undefined')
+        for (var k = 0; k < mn_database.length; ++k)
+            if (mn_database[k][0] === 12) {                 // behind Warcraft's classes
+                mn_database.splice(k + 1, 0, [107, 'City of Heroes Archetypes', '?coh-archetypes', mn_coharchetypes]);
+                break;
+            }
+})();
