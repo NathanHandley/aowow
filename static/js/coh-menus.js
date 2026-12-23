@@ -94,3 +94,11 @@ var mn_coharchetypes = [];
                 break;
             }
 })();
+
+// Database > City of Heroes Contacts
+if (typeof mn_database != 'undefined')
+    for (var i = 0; i < mn_database.length; ++i)
+        if (mn_database[i][0] === 4) {                      // behind the NPCs
+            mn_database.splice(i + 1, 0, [108, 'City of Heroes Contacts', '?coh-contacts']);
+            break;
+        }
