@@ -184,6 +184,10 @@ var fi_filters = {
         { id: 113, name: 'hasscreenshots',      type: 'yn' },
         { id: 167, name: 'hasvideos',           type: 'yn' },
 
+        // COHWOW: City of Heroes (its texts are set in coh-menus.js)
+        { id: 298, name: 'sepcityofheroes' },
+        { id: 326, name: 'cohcategory',             type: 'cohcategory' },
+
         // ROWOW: Ragnarok Online item stats (?_ragnarok_item)
         { id: 299, name: 'sepragnarok' },
         { id: 322, name: 'rocategory',              type: 'rocategory' },

@@ -35,6 +35,7 @@ class ItemList extends BaseType
                         's'   => ['j' => ['?_spell      `s`   ON `s`.`effect1CreateItemId` = `i`.`id`', true], 'g' => 'i.id'],
                         'e'   => ['j' => ['?_events     `e`   ON `e`.`id` = `i`.`eventId`', true], 's' => ', e.holidayId'],
                         'ro'  => ['j' => ['?_ragnarok_item `ro` ON `ro`.`id` = `i`.`id`', true]],  // ROWOW - only joined for the Ragnarok filters
+                        'coh' => ['j' => ['?_coh_item `coh` ON `coh`.`id` = `i`.`id`', true]],       // COHWOW - only joined for the City of Heroes kind
                         'src' => ['j' => ['?_source     `src` ON `src`.`type` = 3 AND `src`.`typeId` = `i`.`id`', true], 's' => ', moreType, moreTypeId, moreZoneId, moreMask, src1, src2, src3, src4, src5, src6, src7, src8, src9, src10, src11, src12, src13, src14, src15, src16, src17, src18, src19, src20, src21, src22, src23, src24']
                     );
 
@@ -1234,8 +1235,8 @@ class ItemList extends BaseType
             if ($sp = $this->roData[$this->id]['sellZeny'])
                 $x .= '<div class="q1 whtt-sellprice">'.Lang::item('sellPrice').Lang::main('colon').Ragnarok::zeny($sp).'</div>';
         }
-        else if ($sp = $this->curTpl['sellPrice'])
-            $x .= '<div class="q1 whtt-sellprice">'.Lang::item('sellPrice').Lang::main('colon').Util::formatMoney($sp).'</div>';
+        else if ($sp = $this->curTpl['sellPrice'])          // COHWOW - the money of City of Heroes items is Influence
+            $x .= '<div class="q1 whtt-sellprice">'.Lang::item('sellPrice').Lang::main('colon').(Game::isCohItem($this->id) ? CityOfHeroes::influence($sp) : Util::formatMoney($sp)).'</div>';
 
         if (!$subOf)
             $x .= '</td></tr></table>';
@@ -2066,6 +2067,7 @@ class ItemListFilter extends Filter
         322 => [parent::CR_CALLBACK,  'cbRagnarokCategory',     null,                    null              ], // rocategory [enum]
         323 => [parent::CR_CALLBACK,  'cbRagnarokCompound',     null,                    null              ], // rocompound [enum] (MergedWorlds: what a card compounds on)
         324 => [parent::CR_CALLBACK,  'cbBaneDamage',           null,                    null              ], // banedamage [num] (EQWOW: EQBane)
+        326 => [parent::CR_CALLBACK,  'cbCohCategory',          null,                    null              ], // cohcategory [enum] (COHWOW: CityOfHeroes::CATEGORIES)
         325 => [parent::CR_CALLBACK,  'cbBaneAgainst',          null,                    null              ], // baneagainst [enum] (EQWOW: EQBane::TARGETS)
     );
 
@@ -2074,7 +2076,7 @@ class ItemListFilter extends Filter
         'wtv'   => [parent::V_RANGE,    [1, 999],                                        true ], // weight values
         'jc'    => [parent::V_LIST,     [1],                                             false], // use jewelcrafter gems for weight calculation
         'gm'    => [parent::V_LIST,     [2, 3, 4],                                       false], // gem rarity for weight calculation
-        'cr'    => [parent::V_RANGE,    [1, 325],                                        true ], // criteria ids (ROWOW: 300+ Ragnarok, EQWOW: 324+ bane)
+        'cr'    => [parent::V_RANGE,    [1, 326],                                        true ], // criteria ids (ROWOW: 300+ Ragnarok, EQWOW: 324+ bane, COHWOW: 326)
         'crs'   => [parent::V_LIST,     [parent::ENUM_NONE, parent::ENUM_ANY, [0, 99999]], true ], // criteria operators
         'crv'   => [parent::V_REGEX,    parent::PATTERN_CRV,                             true ], // criteria values - only printable chars, no delimiters
         'upg'   => [parent::V_REGEX,    '/[^\d:]/ui',                                    false], // upgrade item ids
@@ -2085,7 +2087,7 @@ class ItemListFilter extends Filter
         'ub'    => [parent::V_LIST,     [[1, 9], 11],                                    false], // usable by classId (MergedWorlds: old URLs; read as a ubr row)
         'ubeq'  => [parent::V_RANGE,    [1, 15],                                         false], // EQWOW: usable by EQ classId (1-15) (MergedWorlds: old URLs; read as a ubr row)
         'ubop'  => [parent::V_EQUAL,    1,                                               false], // EQWOW: ub/ubeq connector (unset: OR, 1: AND) (MergedWorlds: old URLs; read as a ubr row connector)
-        'eqi'   => [parent::V_LIST,     [1, 2, 3, 4],                                    false], // EQWOW: item origin (1: EverQuest only, 2: WoW only, 3: Ragnarok Online only (ROWOW), 4: WoW and EverQuest, unset: all)
+        'eqi'   => [parent::V_LIST,     [1, 2, 3, 4, 5],                                 false], // EQWOW: item origin (1: EverQuest only, 2: WoW only, 3: Ragnarok Online only (ROWOW), 4: WoW and EverQuest, 5: City of Heroes only (COHWOW), unset: all)
         'qu'    => [parent::V_RANGE,    [0, 7],                                          true ], // quality ids
         'ty'    => [parent::V_CALLBACK, 'cbTypeCheck',                                   true ], // item type - dynamic by current group
         'sl'    => [parent::V_CALLBACK, 'cbSlotCheck',                                   true ], // item slot - dynamic by current group
@@ -2223,22 +2225,24 @@ class ItemListFilter extends Filter
 
         // EQWOW: item origin - EverQuest items occupy the ItemTemplateIDMin/Max id range from mod_everquest_systemconfigs
         // ROWOW: Ragnarok Online items occupy Game::roItemIdRange() (mod_rowow_item); 3 = RO items only, and WoW excludes them too
-        // MergedWorlds: 4 = WoW and EverQuest items (no Ragnarok Online items)
+        // MergedWorlds: 4 = WoW and EverQuest items (no Ragnarok Online or City of Heroes items)
+        // COHWOW: City of Heroes items occupy Game::COH_ITEM_ID_MIN/MAX; 5 = only those, and WoW excludes them too
         if (isset($_v['eqi']))
         {
             $range   = Game::eqItemIdRange();
             $roRange = Game::roItemIdRange();
+            $coh     = [Game::COH_ITEM_ID_MIN, Game::COH_ITEM_ID_MAX];
+            $notIn   = fn($r) => ['OR', ['i.id', $r[0], '<'], ['i.id', $r[1], '>']];
             if ($_v['eqi'] == 1)                            // EverQuest items only
                 $parts[] = $range ? ['AND', ['i.id', $range[0], '>='], ['i.id', $range[1], '<=']] : ['i.id', 0];
             else if ($_v['eqi'] == 3)                       // Ragnarok Online items only
                 $parts[] = $roRange ? ['AND', ['i.id', $roRange[0], '>='], ['i.id', $roRange[1], '<=']] : ['i.id', 0];
             else if ($_v['eqi'] == 4)                       // World of Warcraft and EverQuest items
-            {
-                if ($roRange)
-                    $parts[] = ['OR', ['i.id', $roRange[0], '<'], ['i.id', $roRange[1], '>']];
-            }
-            else if ($notOther = array_map(fn($r) => ['OR', ['i.id', $r[0], '<'], ['i.id', $r[1], '>']], array_values(array_filter([$range, $roRange]))))
-                $parts[] = array_merge(['AND'], $notOther); // World of Warcraft items only (one part: 'ma' ORs the parts)
+                $parts[] = array_merge(['AND'], array_map($notIn, array_values(array_filter([$roRange, $coh]))));
+            else if ($_v['eqi'] == 5)                       // City of Heroes items only
+                $parts[] = ['AND', ['i.id', $coh[0], '>='], ['i.id', $coh[1], '<=']];
+            else                                            // World of Warcraft items only (one part: 'ma' ORs the parts)
+                $parts[] = array_merge(['AND'], array_map($notIn, array_values(array_filter([$range, $roRange, $coh]))));
         }
 
         // quality [list]
@@ -2480,6 +2484,15 @@ class ItemListFilter extends Filter
             return null;
 
         return ['ro.roCategory', $crs];
+    }
+
+    // COHWOW - the kind of a City of Heroes item; a full hundred stands for every kind below it
+    protected function cbCohCategory(int $cr, int $crs, string $crv) : ?array
+    {
+        if (!isset(CityOfHeroes::CATEGORIES[$crs]))
+            return null;
+
+        return $crs % 100 ? ['coh.category', $crs] : ['AND', ['coh.category', $crs, '>='], ['coh.category', $crs + 99, '<=']];
     }
 
     // MergedWorlds - what an RO card compounds on (Ragnarok::COMPOUND_SLOTS); cards only

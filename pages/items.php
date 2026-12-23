@@ -514,6 +514,10 @@ class ItemsPage extends GenericPage
             return $game ? $path : array_merge([300], $path);
         }
 
+        // COHWOW - City of Heroes Items > kind: ?items&filter=eqi=5;cr=326;crs=<kind>
+        if (count($cr) == 1 && $cr[0] == 326 && $game == 5)
+            return CityOfHeroes::categoryPath((int)array_values($sc['crs'])[0]);
+
         $rows = $form['ubRows'] ?? [];
         if (count($rows) == 1 && $rows[0][2] !== null && !$rows[0][1])
         {

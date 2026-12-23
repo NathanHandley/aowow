@@ -14,6 +14,7 @@ class ItemPage extends genericPage
     protected $tooltip       = null;
     protected $unavailable   = false;
     protected $subItems      = [];
+    protected $cohDrops      = [];                          // COHWOW - the ranks that drop this item
 
     protected $type          = Type::ITEM;
     protected $typeId        = 0;
@@ -109,6 +110,13 @@ class ItemPage extends genericPage
                 if ($cat == Ragnarok::CATEGORY_CARD && ($slot = Ragnarok::compoundSlot($ro['locations'])))
                     $this->path[] = $slot;              // Cards > what it compounds on
             }
+            return;
+        }
+
+        // COHWOW - City of Heroes Items > kind
+        if (Game::isCohItem($this->typeId))
+        {
+            $this->path = array_merge($this->path, [5], CityOfHeroes::categoryPath(CityOfHeroes::itemCategory($this->typeId)));
             return;
         }
 
@@ -222,8 +230,8 @@ class ItemPage extends genericPage
             if ($tName = DB::Aowow()->selectRow('SELECT * FROM ?_totemcategory WHERE id = ?d', $tId))
                 $infobox[] = Lang::item('tool').Lang::main('colon').'[url=?items&filter=cr=91;crs='.$tId.';crv=0]'.Util::localizedString($tName, 'name').'[/url]';
 
-        // extendedCost
-        if (!empty($this->subject->getExtendedCost([], $_reqRating)[$this->subject->id]))
+        // extendedCost (COHWOW: a City of Heroes store multiplies the item's price, see below)
+        if (!Game::isCohItem($this->typeId) && !empty($this->subject->getExtendedCost([], $_reqRating)[$this->subject->id]))
         {
             $vendors  = $this->subject->getExtendedCost()[$this->subject->id];
             $stack    = $this->subject->getField('buyCount');
@@ -331,6 +339,16 @@ class ItemPage extends genericPage
         // ROWOW - Ragnarok item: RO type and id, zeny prices, card enchantment
         if (isset($this->subject->roData[$this->typeId]))
             $infobox = array_merge($infobox, Ragnarok::itemInfobox($this->subject->roData[$this->typeId]));
+
+        // COHWOW - City of Heroes item: kind, set, what a recipe makes
+        if (Game::isCohItem($this->typeId) && CityOfHeroes::enabled())
+        {
+            if ($cohPrices = array_column(CityOfHeroes::soldBy($this->typeId), 'price'))
+                $infobox[] = Lang::item('cost').Lang::main('colon').(min($cohPrices) < max($cohPrices) ? Lang::nf(min($cohPrices)).' - ' : '').CityOfHeroes::influence(max($cohPrices), false);
+
+            $infobox        = array_merge($infobox, CityOfHeroes::itemInfobox($this->typeId));
+            $this->cohDrops = CityOfHeroes::droppedBy($this->typeId);
+        }
 
         // repair cost
         if ($_ = $this->subject->getField('repairPrice'))
@@ -761,6 +779,10 @@ class ItemPage extends genericPage
         if ($_ = $this->subject->getField('itemset'))
             $conditions[1][] = ['AND', ['slot', $_slot], ['itemset', $_]];
 
+        // COHWOW - class, slot and quality say nothing about a City of Heroes item: only the same one at its other levels
+        if (Game::isCohItem($this->typeId))
+            $conditions[1] = ['name_loc0', $this->subject->getField('name_loc0')];
+
         $saItems = new ItemList($conditions);
         if (!$saItems->error)
         {
@@ -843,8 +865,66 @@ class ItemPage extends genericPage
             }
         }
 
+        // COHWOW begin - City of Heroes: who sells it (the "Store" a vendor entry hangs on is no one to visit), and the recipes needing or making it
+        if (Game::isCohItem($this->typeId))
+        {
+            if ($cohSellers = CityOfHeroes::soldBy($this->typeId))
+            {
+                $sellers = new CreatureList(array(['ct.id', array_keys($cohSellers)], Cfg::get('SQL_LIMIT_NONE')));
+                if (!$sellers->error)
+                {
+                    $this->extendGlobalData($sellers->getJSGlobals(GLOBALINFO_SELF));
+                    $rows = $sellers->getListviewData();
+                    foreach ($rows as $id => &$row)
+                        $row = array_merge($row, ['cohprice' => $cohSellers[$id]['price'], 'cohrel' => $cohSellers[$id]['rel'] ?: 'Everyone']);
+                    unset($row);
+
+                    $extraCols = ["\$Listview.funcBox.createSimpleCol('cohprice', 'Influence', '10%', 'cohprice')"];
+                    if (array_filter(array_column($cohSellers, 'rel')))
+                        $extraCols[] = "\$Listview.funcBox.createSimpleCol('cohrel', 'Sold to', '10%', 'cohrel')";
+
+                    $this->lvTabs[] = [CreatureList::$brickFile, array(
+                        'data'       => array_values($rows),
+                        'name'       => '$LANG.tab_soldby',
+                        'id'         => 'sold-by-npc',
+                        'extraCols'  => $extraCols,
+                        'hiddenCols' => ['level', 'type']
+                    )];
+                }
+            }
+
+            $cohRecipe = CityOfHeroes::recipeItems($this->typeId);
+            foreach (array(
+                ['Makes',      'makes',      $cohRecipe['makes'] ? [$cohRecipe['makes']] : []],
+                ['Needs',      'needs',      array_keys($cohRecipe['needs'])],
+                ['Needed for', 'needed-for', CityOfHeroes::recipesNeeding($this->typeId)]
+            ) as [$tabName, $tabId, $ids])
+            {
+                if (!$ids)
+                    continue;
+
+                $cohItems = new ItemList(array(['i.id', $ids], Cfg::get('SQL_LIMIT_NONE')));
+                if ($cohItems->error)
+                    continue;
+
+                $this->extendGlobalData($cohItems->getJSGlobals(GLOBALINFO_SELF));
+                $rows = $cohItems->getListviewData();
+                if ($tabId == 'needs')
+                    foreach ($rows as $id => &$row)
+                        $row['cohcount'] = $cohRecipe['needs'][$id];
+                unset($row);
+
+                $tabData = ['data' => array_values($rows), 'name' => $tabName, 'id' => $tabId, 'hiddenCols' => ['source', 'side', 'slot', 'reqlevel']];
+                if ($tabId == 'needs')
+                    $tabData['extraCols'] = ["\$Listview.funcBox.createSimpleCol('cohcount', 'Number', '10%', 'cohcount')"];
+
+                $this->lvTabs[] = [ItemList::$brickFile, $tabData];
+            }
+        }
+        // COHWOW end
+
         // tab: sold by
-        if (!empty($this->subject->getExtendedCost()[$this->subject->id]))
+        if (!Game::isCohItem($this->typeId) && !empty($this->subject->getExtendedCost()[$this->subject->id]))
         {
             $vendors = $this->subject->getExtendedCost()[$this->subject->id];
             $soldBy  = new CreatureList(array(['id', array_keys($vendors)]));

@@ -1,5 +1,57 @@
 // COHWOW: the City of Heroes menus.  Loaded on every page between locale_<xx>.js (whose mn_* arrays may be changed here) and global.js,
 // which sets the missing URLs and sorts.  An empty list adds nothing.
 
+// Database > Zones: the zone categories Game::COH_ZONE_CAT_*, before the "Continents" of Warcraft
+var g_cohZoneCats = [[3901, 'Paragon City'], [3902, 'Rogue Isles'], [3903, 'Praetoria'], [3904, 'Shared Zones'], [3905, 'Event Maps']];
+
+if (typeof mn_zones != 'undefined') {
+    (function() {
+        var at = mn_zones.length;
+        for (var i = 0; i < mn_zones.length; ++i)
+            if (mn_zones[i][0] === 0) {                     // Eastern Kingdoms, behind its heading
+                at = i - 1;
+                break;
+            }
+        mn_zones.splice.apply(mn_zones, [Math.max(at, 0), 0, [, 'City of Heroes']].concat(g_cohZoneCats));
+    })();
+}
+
+if (typeof g_zone_categories != 'undefined') {
+    for (var i = 0; i < g_cohZoneCats.length; ++i)
+        g_zone_categories[g_cohZoneCats[i][0]] = g_cohZoneCats[i][1];
+    g_zone_categories[3906] = 'Mission Maps';
+}
+
 // Database > Items > City of Heroes Items (g_mwBuildItemMenus in global.js; the item filter's game of origin eqi=5)
+// The kinds are CityOfHeroes::CATEGORIES (?_coh_item.category), the item filter's criterion 326
 var mn_cohitems = [];
+
+(function() {
+    var kinds = [
+        [100, 'Enhancements', [[101, 'Training'], [102, 'Dual Origin'], [103, 'Single Origin'], [104, 'Invention'], [105, 'Invention Sets'], [106, 'Attuned Sets'], [107, 'Superior Sets'], [108, 'Special']]],
+        [200, 'Recipes',      [[201, 'Common Inventions'], [202, 'Invention Sets']]],
+        [300, 'Salvage',      [[301, 'Common'], [302, 'Uncommon'], [303, 'Rare'], [304, 'Very Rare']]],
+        [400, 'Inspirations']
+    ];
+    var url  = function(id) { return '?items&filter=eqi=5;cr=326;crs=' + id + ';crv=0'; };
+    var drop = [];                                          // the filter's dropdown
+
+    for (var i = 0; i < kinds.length; ++i) {
+        var k = kinds[i], item = [k[0], k[1], url(k[0])];
+        drop.push([null, k[1]], [k[0], k[2] ? 'Any ' + k[1].toLowerCase() : k[1]]);
+        if (k[2]) {
+            item.push([]);
+            for (var j = 0; j < k[2].length; ++j) {
+                item[3].push([k[2][j][0], k[2][j][1], url(k[2][j][0])]);
+                drop.push([k[2][j][0], k[1] + ': ' + k[2][j][1]]);
+            }
+        }
+        mn_cohitems.push(item);
+    }
+
+    if (typeof LANG != 'undefined' && LANG.fidropdowns && LANG.fiitems) {
+        LANG.fidropdowns.cohcategory = drop;
+        LANG.fiitems.sepcityofheroes = 'City of Heroes';
+        LANG.fiitems.cohcategory     = 'Kind of item';
+    }
+})();

@@ -83,7 +83,9 @@ class ZonePage extends GenericPage
         else if ($_ == 4)
             $__ = '[span class=icon-ffa]%s[/span]';
 
-        $infobox[] = Lang::zone('territory').Lang::main('colon').sprintf($__, Lang::zone('territories', $_));
+        // COHWOW: a City of Heroes zone has no Warcraft side; only its PvP zones say so (sqlgen/cityofheroes)
+        if ($_ == 4 || $this->typeId < Game::COH_AREA_MIN || $this->typeId > Game::COH_AREA_MAX)
+            $infobox[] = Lang::zone('territory').Lang::main('colon').sprintf($__, Lang::zone('territories', $_));
 
         // Instance Type
         $infobox[] = Lang::zone('instanceType').Lang::main('colon').'[span class=icon-instance'.$this->subject->getField('type').']'.Lang::zone('instanceTypes', $this->subject->getField('type')).'[/span]';

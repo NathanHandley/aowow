@@ -6,12 +6,14 @@
 $eqZones    = array_map(null, array_keys(Game::eqFilterZones()),    array_values(Game::eqFilterZones()));
 $eqFactions = array_map(null, array_keys(Game::eqFilterFactions()), array_values(Game::eqFilterFactions()));
 $roZones    = array_map(null, array_keys(Game::roFilterZones()),    array_values(Game::roFilterZones()));   // ROWOW: Ragnarok Online maps as a "Midgard" optgroup
-echo "                (function (z, f, r) {\n";
-echo "                    if (z.length || r.length) LANG.fidropdowns.zone.unshift([null, 'Azeroth']);\n";
+$cohZones   = array_map(null, array_keys(Game::cohFilterZones()),   array_values(Game::cohFilterZones()));  // COHWOW: a "City of Heroes" optgroup
+echo "                (function (z, f, r, c) {\n";
+echo "                    if (z.length || r.length || c.length) LANG.fidropdowns.zone.unshift([null, 'Azeroth']);\n";
 echo "                    if (z.length) { LANG.fidropdowns.zone.push([null, 'Norrath']); LANG.fidropdowns.zone.push.apply(LANG.fidropdowns.zone, z); }\n";
 echo "                    if (r.length) { LANG.fidropdowns.zone.push([null, 'Midgard']); LANG.fidropdowns.zone.push.apply(LANG.fidropdowns.zone, r); }\n";
+echo "                    if (c.length) { LANG.fidropdowns.zone.push([null, 'City of Heroes']); LANG.fidropdowns.zone.push.apply(LANG.fidropdowns.zone, c); }\n";
 echo "                    if (f.length) { LANG.fidropdowns.faction.push([null, 'EverQuest']); LANG.fidropdowns.faction.push.apply(LANG.fidropdowns.faction, f); }\n";
-echo "                })(".Util::toJSON($eqZones).", ".Util::toJSON($eqFactions).", ".Util::toJSON($roZones).");\n";
+echo "                })(".Util::toJSON($eqZones).", ".Util::toJSON($eqFactions).", ".Util::toJSON($roZones).", ".Util::toJSON($cohZones).");\n";
 // EQWOW end
 ?>
 <?php if (isset($this->region) && isset($this->realm)): ?>

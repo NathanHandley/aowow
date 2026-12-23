@@ -21,7 +21,9 @@ class ZonesPage extends GenericPage
         // EQWOW: EverQuest continents (categories = continent map ids from mod_everquest_viewer_zone)
         895 => true, 896 => true, 897 => true, 898 => true, 899 => true, 891 => true,
         // ROWOW: Ragnarok Online maps (Game::RO_ZONE_CAT_WORLD / RO_ZONE_CAT_INDOORS)
-        2453 => true, 1500 => true];
+        2453 => true, 1500 => true,
+        // COHWOW: City of Heroes zones (Game::COH_ZONE_CAT_*)
+        3901 => true, 3902 => true, 3903 => true, 3904 => true, 3905 => true];
     protected $scripts   = [[SC_JS_FILE, 'js/ShowOnMap.js']];
 
     public function __construct($pageCall, $pageParam)
@@ -70,6 +72,12 @@ class ZonesPage extends GenericPage
                 case 3:
                     array_push($visibleCols, 'level', 'players');
                 case 9:
+                // COHWOW: the sides are the categories
+                case Game::COH_ZONE_CAT_HERO:
+                case Game::COH_ZONE_CAT_VILLAIN:
+                case Game::COH_ZONE_CAT_PRAETORIA:
+                case Game::COH_ZONE_CAT_SHARED:
+                case Game::COH_ZONE_CAT_EVENT:
                     $hiddenCols[] = 'territory';
                     break;
             }

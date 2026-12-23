@@ -1021,7 +1021,7 @@ abstract class Filter
             if ($list === self::ENUM_FACTION)
                 $this->enums[$cr] = array_merge($list, array_keys(Game::eqFilterFactions()));
             else if ($list === self::ENUM_ZONE)
-                $this->enums[$cr] = array_merge($list, array_keys(Game::eqFilterZones()), array_keys(Game::roFilterZones()));   // ROWOW: + RO maps
+                $this->enums[$cr] = array_merge($list, array_keys(Game::eqFilterZones()), array_keys(Game::roFilterZones()), array_keys(Game::cohFilterZones()));   // ROWOW: + RO maps, COHWOW: + City of Heroes zones
         }
         // EQWOW end
 

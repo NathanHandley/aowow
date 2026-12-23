@@ -71,6 +71,9 @@ class Lang
         foreach (['eqclass', 'builder', 'coh'] as $k)       // MergedWorlds
             self::$$k = require 'localization/mergedworlds/'.$k.'.php';
 
+        self::$item['eqOrigin'][5] = self::$coh['origin'];  // COHWOW - labels the lists and filters read from the locale's own blocks
+        self::$zone['cat'] += self::$coh['zoneCats'];
+
         // *cough* .. reuse-hacks (because copy-pastaing text for 5 locales sucks)
         self::$item['cat'][2] = [self::$item['cat'][2], self::$spell['weaponSubClass']];
         self::$item['cat'][2][1][14] .= ' ('.self::$item['cat'][2][0].')';

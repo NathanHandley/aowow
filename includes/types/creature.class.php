@@ -351,7 +351,7 @@ class CreatureListFilter extends Filter
         'cl'    => [parent::V_RANGE,    [0, 4],                                                                   true ], // classification [list]
         'ra'    => [parent::V_LIST,     [-1, 0, 1],                                                               false], // react alliance [int]
         'rh'    => [parent::V_LIST,     [-1, 0, 1],                                                               false], // react horde [int]
-        'eqi'   => [parent::V_LIST,     [1, 2, 3, 4],                                                             false]  // MergedWorlds: game of origin, as items' (1 EverQuest, 2 WoW, 3 Ragnarok Online, 4 WoW and EverQuest, unset: all)
+        'eqi'   => [parent::V_LIST,     [1, 2, 3, 4, 5],                                                          false]  // MergedWorlds: game of origin, as items' (1 EverQuest, 2 WoW, 3 Ragnarok Online, 4 WoW and EverQuest, 5 City of Heroes, unset: all)
     );
 
     protected function createSQLForValues()
@@ -397,11 +397,13 @@ class CreatureListFilter extends Filter
             $parts[] = ['ft.H', $_v['rh']];
 
         // MergedWorlds: game of origin - EverQuest creatures occupy the CreatureTemplateIDMin/Max range of mod_everquest_systemconfigs, Ragnarok Online
-        // creatures Game::RO_CREATURE_ID_MIN/MAX; World of Warcraft is the rest.  Each choice is one part ('ma' ORs the parts)
+        // creatures Game::RO_CREATURE_ID_MIN/MAX, City of Heroes creatures Game::COH_CREATURE_ID_RANGES; World of Warcraft is the rest.  Each
+        // choice is one part ('ma' ORs the parts)
         if (isset($_v['eqi']))
         {
             $eq = Game::eqCreatureIdRange();
             $ro = [Game::RO_CREATURE_ID_MIN, Game::RO_CREATURE_ID_MAX];
+            $coh   = Game::COH_CREATURE_ID_RANGES;
             $in    = fn($r) => ['AND', ['ct.id', $r[0], '>='], ['ct.id', $r[1], '<=']];
             $notIn = fn($r) => ['OR', ['ct.id', $r[0], '<'], ['ct.id', $r[1], '>']];
             if ($_v['eqi'] == 1)                            // EverQuest
@@ -412,9 +414,11 @@ class CreatureListFilter extends Filter
                 array_push($this->formData['extraCols'], 45, 46);
             }
             else if ($_v['eqi'] == 4)                       // World of Warcraft and EverQuest
-                $parts[] = $notIn($ro);
+                $parts[] = array_merge(['AND', $notIn($ro)], array_map($notIn, $coh));
+            else if ($_v['eqi'] == 5)                       // City of Heroes
+                $parts[] = array_merge(['OR'], array_map($in, $coh));
             else                                            // World of Warcraft
-                $parts[] = $eq ? ['AND', $notIn($eq), $notIn($ro)] : $notIn($ro);
+                $parts[] = array_merge(['AND'], array_map($notIn, array_merge($eq ? [$eq] : [], [$ro], $coh)));
         }
 
         return $parts;
