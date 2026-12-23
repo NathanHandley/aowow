@@ -331,7 +331,7 @@ if ($_ = $this->cohDrops):
     [$lo, $hi] = $_['levels'];
 ?>
                 <h3 class="clear">Drops</h3>
-                <div>City of Heroes villains have no loot list of their own: what a defeat gives goes <b>by rank and level, not per character</b>. The numbers are averages for a <?=$_['rank']; ?><?=$lo == $hi ? ' of level '.$lo : ''; ?>, when one hero defeats it alone. In a team, one member gets each drop, in turn. A hero three levels above the villain or more gets nothing (four for a Lieutenant, more for higher ranks). Rewards tied to a mission, an event or the Incarnate system come on top.</div>
+                <div>City of Heroes villains have no loot list of their own: what a defeat gives goes <b>by rank and level, not per character</b>. The numbers are averages for the rank <?=$_['rank']; ?><?=$lo == $hi ? ' of level '.$lo : ''; ?>, when one hero defeats it alone. In a team, one member gets each drop, in turn. A hero three levels above the villain or more gets nothing (two for an Underling, four for a Lieutenant, more for higher ranks). Rewards tied to a mission, an event or the Incarnate system come on top.</div>
                 <div class="pad"></div>
                 <table class="grid" style="width: auto">
                     <tr><th>Kind</th><?=$lo == $hi ? '<th>Per defeat</th>' : '<th>At level '.$lo.'</th><th>At level '.$hi.'</th>'; ?></tr>
