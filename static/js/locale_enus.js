@@ -1399,9 +1399,7 @@ var mn_guides = [
 
 var mn_tools = [
     [14,"Character Builder","?character-builder"], // MergedWorlds
-    [0,"Talent Calculator","?talent",mn_talentCalc],
     [2,"Hunter Pet Calculator","?petcalc",mn_petCalc],
-    [9,"Ragnarok Character Builder","?rocalc"], // ROWOW
     [3,"Item Comparison","?compare"],
     [5,"Profiler","?profiler",[
         [0,"Characters","?profiles"],

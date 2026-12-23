@@ -865,7 +865,7 @@ var PageTemplate = new function()
 
             case 1: // Tools
                 // Create "Calculators" group to decrease width used, the other tools beside it (MergedWorlds: by id, was by place)
-                var calcIds     = [14, 0, 2, 9, 3];         // Character Builder, Talent Calculator, Hunter Pet Calculator, Ragnarok Character Builder, Item Comparison
+                var calcIds     = [14, 2, 3];               // Character Builder, Hunter Pet Calculator, Item Comparison
                 var isCalc      = function(item) { return $.inArray(item[MENU_IDX_ID], calcIds) != -1; };
                 var calculators = [[, LANG.calculators]].concat($.grep(mn_tools, isCalc));
 

@@ -116,7 +116,6 @@ $lang = array(
         'compareTool'   => "Item Comparison Tool",
         'talentCalc'    => "Talent Calculator",
         'petCalc'       => "Hunter Pet Calculator",
-        'roCalc'        => "Ragnarok Character Builder",    // ROWOW
         'chooseClass'   => "Choose a class",
         'chooseFamily'  => "Choose a pet family",
 
