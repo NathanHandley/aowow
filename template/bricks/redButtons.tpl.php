@@ -49,12 +49,12 @@ if (isset($this->redButtons[BUTTON_UPGRADE])):
     endif;
 endif;
 
-// goto: talent calculator
+// goto: character builder (its talents) or pet calculator
 if (isset($this->redButtons[BUTTON_TALENT])):
     if ($b = $this->redButtons[BUTTON_TALENT]):
-        echo '<a href="'.$b['href'].'" class="button-red"><em><b><i>'.($b['pet'] ? Lang::main('petCalc') : Lang::main('talentCalc')).'</i></b><span>'.($b['pet'] ? Lang::main('petCalc') : Lang::main('talentCalc')).'</span></em></a>';
+        echo '<a href="'.$b['href'].'" class="button-red"><em><b><i>'.($b['pet'] ? Lang::main('petCalc') : Lang::builder('title')).'</i></b><span>'.($b['pet'] ? Lang::main('petCalc') : Lang::builder('title')).'</span></em></a>';
     else:
-        echo '<a href="javascript:;" class="button-red button-red-disabled"><em><b><i>'.Lang::main('talentCalc').'</i></b><span>'.Lang::main('talentCalc').'</span></em></a>';
+        echo '<a href="javascript:;" class="button-red button-red-disabled"><em><b><i>'.Lang::builder('title').'</i></b><span>'.Lang::builder('title').'</span></em></a>';
     endif;
 endif;
 

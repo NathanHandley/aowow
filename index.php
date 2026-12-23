@@ -14,6 +14,13 @@ if (CLI)
     die("this script must not be run from CLI.\nto setup aowow use 'php aowow'\n");
 
 
+// MergedWorlds - the character builder took the place of these two; browsers keep the build in the part after #, which it reads
+if (in_array($pageCall, ['talent', 'rocalc']) && !$pageParam)
+{
+    header('Location: ?character-builder&from='.$pageCall, true, 302);
+    die();
+}
+
 $altClass = '';
 switch ($pageCall)
 {
@@ -91,7 +98,6 @@ switch ($pageCall)
     case 'races':
     case 'ragnarok-job':                                    // ROWOW - Ragnarok Online job (class)
     case 'ragnarok-jobs':                                   // ROWOW - Ragnarok Online jobs list
-    case 'rocalc':                                          // ROWOW - tool: Ragnarok character builder
     case 'screenshot':                                      // prepare uploaded screenshots
     case 'search':                                          // tool: searches
     case 'skill':

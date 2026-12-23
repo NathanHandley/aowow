@@ -12,6 +12,9 @@
 
             <h1><?=$this->name; ?></h1>
             <div id="mwb-itself"></div>
+            <script type="text/javascript">//<![CDATA[
+                MWB.init();
+            //]]></script>
 
             <div class="clear"></div>
         </div><!-- main-contents -->

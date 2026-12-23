@@ -1,18 +1,18 @@
 /*
-    ROWOW - Ragnarok character builder (?rocalc)
+    ROWOW - the Ragnarok part of the character builder (static/js/builder/, ?character-builder): job levels, stats and skills of one class
 
     Data: g_ro_builder, built by setup/tools/filegen/robuilder.ss.php (php aowow --build=robuilder) from mod-rowow's tables.
     The rules are mod-rowow's (a port of pre-renewal rAthena); each formula names the mod-rowow function it follows
     (E:\MW\eqwow-live\azerothcore-wotlk\Source\modules\mod-rowow\src).
 
-    Build link: ?rocalc#<base level>/<job>.<job level>-<job>.<job level>.../<str>.<agi>.<vit>.<int>.<dex>.<luk>/<skill>:<level>,.../<options>
+    A class' part of the link: <base level>/<job>.<job level>-<job>.<job level>.../<str>.<agi>.<vit>.<int>.<dex>.<luk>/<skill>:<level>,.../<options>
     options: w<weapon index> (ASPD and ATK weapon), r (riding a Peco), n (Super Novice that never died)
+    The old page (?rocalc) had the same, so its links still work.
 */
 
 var
     rb_data          = null,
     rb_state         = null,
-    rb_hash          = null,
     rb_skillIdsByKey = {},
     rb_changesByFrom = {},
     rb_treeIdsByJob  = {},
@@ -22,14 +22,12 @@ var
 var RB_STATS  = ['STR', 'AGI', 'VIT', 'INT', 'DEX', 'LUK'];
 var RB_RANGED = { Bow: 1, Musical: 1, Whip: 1, Revolver: 1, Rifle: 1, Gatling: 1, Shotgun: 1, Grenade: 1 }; // IsRangedWeaponType
 var RB_GUNS   = { Revolver: 1, Rifle: 1, Gatling: 1, Shotgun: 1, Grenade: 1 };
-var RB_PATHS  = [[0, 'Normal'], [4001, 'Transcendent (reborn)'], [4023, 'Baby (adopted)']];
 var RB_FLAG_QUEST = 1, RB_FLAG_WEDDING = 2, RB_FLAG_SPIRIT = 4;
 
-function rb_init() {
-    if (typeof g_ro_builder == 'undefined') {
-        $WH.ae($WH.ge('rb-itself'), $WH.ct('The Ragnarok character builder data is missing: run "php aowow --build=robuilder".'));
+// the lookup tables, once
+function rb_prepare() {
+    if (rb_data)
         return;
-    }
 
     rb_data = g_ro_builder;
 
@@ -47,20 +45,37 @@ function rb_init() {
             ids[t[i][0]] = i;
         rb_treeIdsByJob[jobId] = ids;
     }
-
-    rb_buildSkeleton();
-
-    rb_state = rb_defaultState();
-    if (!rb_readHash())
-        rb_refresh();
-
-    $WH.aE(window, 'hashchange', rb_readHash);
 }
 
 /* ---------- state ---------- */
 
-function rb_defaultState() {
-    return { path: [[0, 1]], base: 1, stats: [1, 1, 1, 1, 1, 1], skills: {}, w: 'Fist', r: 0, n: 0 };
+// the jobs of a class, for women the job women have (Gypsy), each at its last job level
+function rb_classPath(cls) {
+    var path = [], jobs = g_mw_builder.jobs[cls];
+    for (var i = 0; i < jobs.length; ++i) {
+        var jobId = jobs[i][MWB.build.gender == 2 ? 1 : 0];
+        path.push([jobId, rb_data.j[jobId].mj]);
+    }
+
+    return path;
+}
+
+// makes the class' own state the one all functions here work with
+function rb_use(cls, level) {
+    rb_prepare();
+
+    var s = MWB.build.ro[cls], path = rb_classPath(cls);
+    if (!s)
+        s = MWB.build.ro[cls] = { path: path, stats: [1, 1, 1, 1, 1, 1], skills: {}, w: 'Fist', r: 0, n: 0 };
+
+    // the levels stay, the job may be another after a change of gender
+    for (var i = 0; i < path.length; ++i)
+        if (s.path[i])
+            path[i][1] = s.path[i][1];
+    s.path   = path;
+    s.base   = level;
+    rb_state = s;
+    rb_normalize();
 }
 
 function rb_job(jobId) {
@@ -99,18 +114,6 @@ function rb_stageMinLevel(i) {
     return 1;
 }
 
-// the base level the job changes need (Super Novice: 45)
-function rb_minBase() {
-    var p = rb_state.path, min = 1;
-    for (var i = 0; i < p.length - 1; ++i) {
-        var c = rb_change(p[i][0], p[i + 1][0]);
-        if (c && c[3] > min)
-            min = c[3];
-    }
-
-    return min;
-}
-
 // puts the state back inside the rules after the path or levels changed
 function rb_normalize() {
     var
@@ -123,7 +126,7 @@ function rb_normalize() {
         p[i][1] = Math.max(rb_stageMinLevel(i), Math.min(job.mj, p[i][1] || 1));
     }
 
-    s.base = Math.max(rb_minBase(), Math.min(fj.mb, s.base || 1));
+    s.base = Math.max(1, Math.min(fj.mb, s.base || 1));
 
     var maxParam = rb_maxParameter();
     for (var i = 0; i < 6; ++i)
@@ -385,6 +388,10 @@ function rb_status() {
         for (var i = 0; i < 6; ++i)
             skill[i] += 10;
 
+    // Meta Progression's STR to LUK
+    for (var i = 0; i < 6; ++i)
+        skill[i] += MWB.stats.meta(51 + i);
+
     for (var i = 0; i < 6; ++i)
         st[i] = Math.max(0, bonus[i] + skill[i] + s.stats[i]);
 
@@ -509,7 +516,7 @@ function rb_copy(o) {
 
 /* ---------- link ---------- */
 
-function rb_getHash() {
+function rb_save() {
     var s = rb_state, p = [], sk = [], ids = [];
 
     for (var i = 0; i < s.path.length; ++i)
@@ -533,39 +540,42 @@ function rb_getHash() {
     return s.base + '/' + p.join('-') + '/' + s.stats.join('.') + '/' + sk.join(',') + (opt ? '/' + opt : '');
 }
 
-function rb_readHash() {
-    var hash = location.hash ? decodeURIComponent(location.hash.substr(1)) : '';
-    if (!hash || hash == rb_hash)
-        return false;
+// [class id, state] of a link's part, null if its last job is of no class
+function rb_load(text) {
+    rb_prepare();
 
     var
-        parts = hash.split('/'),
-        s     = rb_defaultState(),
-        path  = [];
+        parts = text.split('/'),
+        path  = (parts[1] || '').split('-'),
+        last  = parseInt(path[path.length - 1], 10),
+        s     = { base: parseInt(parts[0], 10) || 1, path: [], stats: [1, 1, 1, 1, 1, 1], skills: {}, w: 'Fist', r: 0, n: 0 },
+        cls   = 0;
 
-    s.base = parseInt(parts[0]) || 1;
-
-    var stages = (parts[1] || '').split('-');
-    for (var i = 0; i < stages.length; ++i) {
-        var _ = stages[i].split('.'), jobId = parseInt(_[0]), lvl = parseInt(_[1]) || 1;
-        if (!rb_data.j[jobId])
-            break;
-        if (i == 0 && !rb_isStart(jobId))
-            break;
-        if (i > 0 && !rb_change(path[i - 1][0], jobId))
-            break;
-        path.push([jobId, lvl]);
+    for (var id in g_mw_builder.jobs) {
+        var jobs = g_mw_builder.jobs[id];
+        if (jobs[jobs.length - 1].indexOf(last) != -1)
+            cls = parseInt(id, 10);
     }
-    if (path.length)
-        s.path = path;
+    if (!cls)
+        return null;
+
+    for (var i = 0; i < g_mw_builder.jobs[cls].length; ++i) {
+        var job = g_mw_builder.jobs[cls][i];
+        s.path[i] = [job[0], rb_data.j[job[0]].mj];
+        for (var k = 0; k < path.length; ++k) {
+            var _ = path[k].split('.');
+            if (job.indexOf(parseInt(_[0], 10)) != -1 && _[1] > 0)
+                s.path[i][1] = parseInt(_[1], 10);
+        }
+    }
 
     var stats = (parts[2] || '').split('.');
     for (var i = 0; i < 6; ++i)
-        s.stats[i] = parseInt(stats[i]) || 1;
+        s.stats[i] = parseInt(stats[i], 10) || 1;
 
     var skills = (parts[3] || '').split(',');
     for (var i = 0; i < skills.length; ++i) {
-        var _ = skills[i].split(':'), id = parseInt(_[0]), lvl = parseInt(_[1]);
+        var _ = skills[i].split(':'), id = parseInt(_[0], 10), lvl = parseInt(_[1], 10);
         if (rb_data.s[id] && lvl > 0)
             s.skills[id] = lvl;
     }
@@ -577,62 +587,36 @@ function rb_readHash() {
     s.r = opt.indexOf('r') != -1 ? 1 : 0;
     s.n = opt.indexOf('n') != -1 ? 1 : 0;
 
-    rb_state = s;
-    rb_refresh();
-
-    return true;
-}
-
-function rb_isStart(jobId) {
-    for (var i = 0; i < rb_data.r.length; ++i)
-        if (rb_data.r[i] == jobId)
-            return true;
-
-    return false;
+    return [cls, s];
 }
 
 /* ---------- page ---------- */
 
-function rb_buildSkeleton() {
+// draws the class' part; rb_use first
+function rb_draw(root) {
     var
-        root = $WH.ge('rb-itself'),
-        _;
+        wrap  = $WH.ce('div'),
+        left  = $WH.ce('div'),
+        right = $WH.ce('div'),
+        clear = $WH.ce('div');
 
-    root.className = 'rb';
-
-    _ = $WH.ce('div');
-    _.className = 'rb-intro';
-    _.innerHTML = 'Plan a Ragnarok Online character as MergedWorlds\' Midgard plays it (pre-renewal rules): pick the job path and the job level each job ' +
-        'reached, the base level, then spend the status and skill points. The link at the bottom keeps the build.';
-    $WH.ae(root, _);
-
-    var left = $WH.ce('div');
-    left.className = 'rb-left';
-    $WH.ae(root, left);
-
-    var right = $WH.ce('div');
+    wrap.className  = 'rb';
+    left.className  = 'rb-left';
     right.className = 'rb-right';
-    $WH.ae(root, right);
+    clear.className = 'clear';
+    $WH.ae(root, wrap);
+    $WH.ae(wrap, left);
+    $WH.ae(wrap, right);
+    $WH.ae(wrap, clear);
 
-    rb_el.path    = rb_box(left, 'Job path');
+    rb_el.path    = rb_box(left, 'Job levels');
     rb_el.stats   = rb_box(left, 'Stats');
     rb_el.derived = rb_box(left, 'Status (no gear)');
     rb_el.skills  = rb_box(right, 'Skills');
 
-    _ = $WH.ce('div');
-    _.className = 'clear';
-    $WH.ae(root, _);
-
     var bottom = $WH.ce('div');
     bottom.className = 'rb-bottom';
-    $WH.ae(root, bottom);
-
-    $WH.ae(bottom, $WH.ct('Link to this build: '));
-    rb_el.link = $WH.ce('a');
-    rb_el.link.className = 'rb-link';
-    $WH.ae(bottom, rb_el.link);
-
-    $WH.ae(bottom, $WH.ct(' | '));
+    $WH.ae(left, bottom);
     $WH.ae(bottom, rb_action('Reset stats', function() {
         rb_state.stats = [1, 1, 1, 1, 1, 1];
         rb_refresh();
@@ -642,11 +626,8 @@ function rb_buildSkeleton() {
         rb_state.skills = {};
         rb_refresh();
     }));
-    $WH.ae(bottom, $WH.ct(' | '));
-    $WH.ae(bottom, rb_action('Start over', function() {
-        rb_state = rb_defaultState();
-        rb_refresh();
-    }));
+
+    rb_drawAll();
 }
 
 function rb_box(parent, title) {
@@ -698,24 +679,18 @@ function rb_levelOptions(min, max) {
     return o;
 }
 
-function rb_refresh() {
-    rb_normalize();
-
+function rb_drawAll() {
     rb_drawPath();
     rb_drawStats();
     rb_drawDerived();
     rb_drawSkills();
+}
 
-    rb_hash = rb_getHash();
-    location.replace('#' + rb_hash);
-    rb_el.link.href = location.href;
-    $WH.ee(rb_el.link);
-    $WH.ae(rb_el.link, $WH.ct(location.href));
-
-    var fj = rb_finalJob();
-    document.title = fj.n + ' ' + rb_state.base + '/' + rb_jobLevel() + ' - ' + document.title.replace(/^.* \d+\/\d+ - /, '');
-
-    PageTemplate.set({ breadcrumb: [1, 9] });
+// after a click
+function rb_refresh() {
+    rb_normalize();
+    rb_drawAll();
+    MWB.changed();
 }
 
 function rb_drawPath() {
@@ -728,21 +703,6 @@ function rb_drawPath() {
     $WH.ee(div);
     t.className = 'rb-path';
 
-    // path type: the first job of the path
-    tr = $WH.ce('tr');
-    td = $WH.ce('th');
-    $WH.ae(td, $WH.ct('Path'));
-    $WH.ae(tr, td);
-    td = $WH.ce('td');
-    td.colSpan = 2;
-    $WH.ae(td, rb_select(RB_PATHS, p[0][0], function(v) {
-        rb_state.path = [[parseInt(v), 1]];
-        rb_state.skills = {};
-        rb_refresh();
-    }));
-    $WH.ae(tr, td);
-    $WH.ae(t, tr);
-
     for (var i = 0; i < p.length; ++i) {
         tr = $WH.ce('tr');
 
@@ -751,20 +711,7 @@ function rb_drawPath() {
         $WH.ae(tr, td);
 
         td = $WH.ce('td');
-        if (i == 0)
-            $WH.ae(td, $WH.ct(rb_job(p[0][0]).n));
-        else {
-            var opts = [], ch = rb_changesByFrom[p[i - 1][0]] || [];
-            for (var j = 0; j < ch.length; ++j)
-                opts.push([ch[j][1], rb_job(ch[j][1]).n]);
-            $WH.ae(td, rb_select(opts, p[i][0], (function(idx) {
-                return function(v) {
-                    rb_state.path = rb_state.path.slice(0, idx);
-                    rb_state.path.push([parseInt(v), 1]);
-                    rb_refresh();
-                };
-            })(i)));
-        }
+        $WH.ae(td, $WH.ct(rb_job(p[i][0]).n));
         $WH.ae(tr, td);
 
         td = $WH.ce('td');
@@ -788,58 +735,13 @@ function rb_drawPath() {
         $WH.ae(t, tr);
     }
 
-    // the next job change, if any
-    var next = rb_changesByFrom[p[p.length - 1][0]] || [];
-    if (next.length) {
-        tr = $WH.ce('tr');
-        td = $WH.ce('th');
-        $WH.ae(td, $WH.ct('then'));
-        $WH.ae(tr, td);
-        td = $WH.ce('td');
-        td.colSpan = 2;
-        var opts = [[-1, '(stay ' + rb_job(p[p.length - 1][0]).n + ')']];
-        for (var j = 0; j < next.length; ++j)
-            opts.push([next[j][1], rb_job(next[j][1]).n + ' (job ' + next[j][2] + (next[j][3] ? ', base ' + next[j][3] : '') + ')']);
-        $WH.ae(td, rb_select(opts, -1, function(v) {
-            v = parseInt(v);
-            if (v < 0)
-                return;
-            var last = rb_state.path[rb_state.path.length - 1], c = rb_change(last[0], v);
-            last[1] = Math.max(last[1], c[2]);
-            rb_state.path.push([v, 1]);
-            if (c[3])
-                rb_state.base = Math.max(rb_state.base, c[3]);
-            rb_refresh();
-        }));
-        $WH.ae(tr, td);
-        $WH.ae(t, tr);
-    }
-
-    tr = $WH.ce('tr');
-    td = $WH.ce('th');
-    $WH.ae(td, $WH.ct('Base Lv'));
-    $WH.ae(tr, td);
-    td = $WH.ce('td');
-    td.colSpan = 2;
-    $WH.ae(td, rb_select(rb_levelOptions(rb_minBase(), rb_finalJob().mb), rb_state.base, function(v) {
-        rb_state.base = parseInt(v);
-        rb_refresh();
-    }));
-    $WH.ae(tr, td);
-    $WH.ae(t, tr);
-
     $WH.ae(div, t);
 
-    var notes = $WH.ce('div');
-    notes.className = 'rb-note q0';
-    var fj = rb_finalJob(), txt = [];
-    if (p[0][0] == 4001)
-        txt.push('Rebirth needs base 99 and job 50 in a second job of the same line; it resets the skills and gives ' + (rb_data.p[1] + rb_data.c.transcendent_status_points) + ' status points at base 1.');
-    if (fj.y)
-        txt.push('Baby jobs cap each stat at ' + rb_data.c.max_baby_parameter + '.');
-    if (txt.length) {
-        $WH.ae(notes, $WH.ct(txt.join(' ')));
-        $WH.ae(div, notes);
+    if (p[0][0] == 4001) {
+        var note = $WH.ce('div');
+        note.className = 'rb-note q0';
+        $WH.ae(note, $WH.ct('Reborn: the skill points of the jobs before the rebirth are gone, the status points start with ' + rb_data.c.transcendent_status_points + ' more.'));
+        $WH.ae(div, note);
     }
 }
 

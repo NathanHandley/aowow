@@ -7,7 +7,10 @@ if (!CLI)
     die('not in cli mode');
 
 
-// ROWOW - Ragnarok character builder (?rocalc)
+// MergedWorlds - character builder (?character-builder): datasets/builder with every game's classes, pairing rules, Meta grid and AAs
+// (CharacterBuilder::dataset), and its Ragnarok part:
+//
+// ROWOW - Ragnarok jobs and skills
 // Compiles mod-rowow's pre-renewal job and skill data into datasets/ro-builder (loaded by ?data=ro-builder).
 // The rules mirror mod-rowow (E:\MW\eqwow-live\azerothcore-wotlk\Source\modules\mod-rowow\src):
 //   jobs (PreRenewalJobNames, SecondJobFirstJobIDs, BabyJobNormalJobIDs)    ROWOW_Identity.cpp
@@ -30,7 +33,7 @@ if (!CLI)
 CLISetup::registerSetup("build", new class extends SetupScript
 {
     protected $info = array(
-        'robuilder' => [[], CLISetup::ARGV_PARAM, 'Compiles ROWOW job and skill data to file for the Ragnarok character builder.']
+        'robuilder' => [[], CLISetup::ARGV_PARAM, 'Compiles the character builder\'s data to file: classes, Meta grid, AAs, Ragnarok jobs and skills.']
     );
 
     protected $setupAfter   = [['spell', 'icons'], []];
@@ -428,7 +431,26 @@ CLISetup::registerSetup("build", new class extends SetupScript
 
         CLI::write('[robuilder] '.count($jobs).' jobs, '.count($skills).' skills ('.$nIcons.' with icons), '.count($changes).' job changes');
 
-        return CLISetup::writeFile('datasets/ro-builder', 'var g_ro_builder = '.Util::toJSON($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).';');
+        if (!CLISetup::writeFile('datasets/ro-builder', 'var g_ro_builder = '.Util::toJSON($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).';'))
+            return false;
+
+        return $this->generateBuilder();
+    }
+
+    // MergedWorlds - the classes, pairing rules, Meta grid and AAs of the character builder for every game
+    private function generateBuilder() : bool
+    {
+        $errors = [];
+        $data   = CharacterBuilder::dataset($errors);
+        foreach ($errors as $e)
+            CLI::write('[robuilder] character builder: '.$e, CLI::LOG_ERROR);
+
+        if ($errors)
+            return false;
+
+        CLI::write('[robuilder] character builder: '.count($data['classes']).' classes, '.count($data['meta']['nodes']).' Meta nodes, '.count($data['meta']['edges']).' Meta edges');
+
+        return CLISetup::writeFile('datasets/builder', 'var g_mw_builder = '.Util::toJSON($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).';');
     }
 
     private function loadIcons(array $spellIds) : array
