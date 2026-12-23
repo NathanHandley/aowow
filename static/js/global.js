@@ -8756,6 +8756,11 @@ Listview.funcBox = {
         }
     },
 
+    // COHWOW: City of Heroes items (Game::COH_ITEM_ID_MIN/MAX) have no Warcraft class of their own, all of them are "Junk"
+    isCohItem: function(item) {
+        return item.id >= 240000 && item.id <= 999999;
+    },
+
     getItemType: function(itemClass, itemSubclass, itemSubsubclass) {
         if (itemSubsubclass != null && g_item_subsubclasses[itemClass] != null && g_item_subsubclasses[itemClass][itemSubclass] != null) {
             return {
@@ -10957,7 +10962,7 @@ Listview.templates = {
                 name: LANG.type,
                 type: 'text',
                 compute: function(item, td) {
-                    if (item.classs == null) {
+                    if (item.classs == null || Listview.funcBox.isCohItem(item)) {
                         return;
                     }
 
@@ -10972,11 +10977,11 @@ Listview.templates = {
                     $WH.ae(td, a);
                 },
                 getVisibleText: function(item) {
-                    return Listview.funcBox.getItemType(item.classs, item.subclass, item.subsubclass).text;
+                    return Listview.funcBox.isCohItem(item) ? '' : Listview.funcBox.getItemType(item.classs, item.subclass, item.subsubclass).text;
                 },
                 sortFunc: function(a, b, col) {
-                    var _ = Listview.funcBox.getItemType;
-                    return $WH.strcmp(_(a.classs, a.subclass, a.subsubclass).text, _(b.classs, b.subclass, b.subsubclass).text);
+                    var _ = function(x) { return Listview.funcBox.isCohItem(x) ? '' : Listview.funcBox.getItemType(x.classs, x.subclass, x.subsubclass).text; };
+                    return $WH.strcmp(_(a), _(b));
                 }
             }
         ],
