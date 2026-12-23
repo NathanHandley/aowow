@@ -881,6 +881,14 @@ class ZonePage extends GenericPage
             }
         }
 
+        // COHWOW - tab: the City of Heroes badges to find here
+        if ($this->typeId >= Game::COH_AREA_MIN && $this->typeId <= Game::COH_AREA_MAX)
+        {
+            require_once 'includes/components/COH/CohBadges.class.php';
+            if ($_ = CohBadges::inZone($this->typeId))
+                $this->lvTabs[] = CohBadges::listTab('badges', 'Badges', $_, ['zones']);
+        }
+
         // tab: condition-for
         $cnd = new Conditions();
         $cnd->getByCondition(Type::ZONE, $this->typeId)->prepare();
