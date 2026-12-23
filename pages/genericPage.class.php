@@ -203,6 +203,7 @@ class GenericPage
         [SC_JS_FILE,  'js/basic.js'                                                          ],
         [SC_JS_FILE,  'widgets/power.js',        SC_FLAG_NO_TIMESTAMP | SC_FLAG_APPEND_LOCALE],
         [SC_JS_FILE,  'js/locale_%s.js',         SC_FLAG_LOCALIZED                           ],
+        [SC_JS_FILE,  'js/coh-menus.js'                                                      ],  // COHWOW: before global.js, which builds the menus
         [SC_JS_FILE,  'js/global.js'                                                         ],
         [SC_JS_FILE,  'js/locale.js'                                                         ],
         [SC_JS_FILE,  'js/Markup.js'                                                         ],
@@ -243,6 +244,7 @@ class GenericPage
         'emote'             => ['template' => 'emote',             'id' => 'emotes',          'parent' => 'lv-generic', 'data' => []                                      ],
         'enchantment'       => ['template' => 'enchantment',       'id' => 'enchantments',    'parent' => 'lv-generic', 'data' => []                                      ],
         'event'             => ['template' => 'holiday',           'id' => 'holidays',        'parent' => 'lv-generic', 'data' => [], 'name' => '$LANG.tab_holidays'      ],
+        'eqaa'              => ['template' => 'eqaa',              'id' => 'aas',             'parent' => 'lv-generic', 'data' => []                                      ],  // EQWOW: static/js/eqclass.js
         'faction'           => ['template' => 'faction',           'id' => 'factions',        'parent' => 'lv-generic', 'data' => [], 'name' => '$LANG.tab_factions'      ],
         'genericmodel'      => ['template' => 'genericmodel',      'id' => 'same-model-as',   'parent' => 'lv-generic', 'data' => [], 'name' => '$LANG.tab_samemodelas'   ],
         'icongallery'       => ['template' => 'icongallery',       'id' => 'icons',           'parent' => 'lv-generic', 'data' => []                                      ],

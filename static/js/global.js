@@ -864,27 +864,13 @@ var PageTemplate = new function()
                 break;
 
             case 1: // Tools
-                // Create "Calculators" group to decrease width used
-                var calculators = [
-                    [, LANG.calculators],
-                    Menu.findItem(mn_tools, [0]), // Talent Calculator
-                    Menu.findItem(mn_tools, [2]), // Hunter Pet Calculator
-                    Menu.findItem(mn_tools, [9]), // ROWOW - Ragnarok Character Builder
-                    Menu.findItem(mn_tools, [3])  // Item Comparison
-                ];
+                // Create "Calculators" group to decrease width used, the other tools beside it (MergedWorlds: by id, was by place)
+                var calcIds     = [14, 0, 2, 9, 3];         // Character Builder, Talent Calculator, Hunter Pet Calculator, Ragnarok Character Builder, Item Comparison
+                var isCalc      = function(item) { return $.inArray(item[MENU_IDX_ID], calcIds) != -1; };
+                var calculators = [[, LANG.calculators]].concat($.grep(mn_tools, isCalc));
 
-                // MoP link
-                if (mn_tools[3][0] == 10) {                 // ROWOW - index 3: the Ragnarok Character Builder is index 2
-                    var tmp = calculators[3];
-                    calculators[3] = Menu.findItem(mn_tools, [10]);
-                    calculators[4] = tmp;
-
-                    Menu.addButtons($buttons, Menu.implode(calculators));
-                    Menu.addButtons($buttons, Menu.implode(mn_tools.slice(4))); // Skip first 4 menu items
-                } else {
-                    Menu.addButtons($buttons, Menu.implode(calculators));
-                    Menu.addButtons($buttons, Menu.implode(mn_tools.slice(4))); // Skip first 4 menu items (ROWOW: was 3, before the Ragnarok Character Builder)
-                }
+                Menu.addButtons($buttons, Menu.implode(calculators));
+                Menu.addButtons($buttons, Menu.implode($.grep(mn_tools, isCalc, true)));
 
                 break;
 
@@ -18149,6 +18135,9 @@ function g_mwBuildItemMenus()
         [3, L.games[3], '?items&filter=eqi=3', ro('eqi=3')]
     ];
 
+    if (typeof mn_cohitems != 'undefined' && mn_cohitems.length)          // COHWOW (static/js/coh-menus.js)
+        games.push([5, L.games[5], '?items&filter=eqi=5', copy(mn_cohitems)]);
+
     mn_items.splice.apply(mn_items, [0, mn_items.length].concat(games));  // in place: mn_database holds this array
     mn_items.mwBuilt = true;
 }
@@ -19868,17 +19857,22 @@ Mapper.prototype = {
             for(var i = 0; i < zoneList.length; ++i)
             {
                 if(i > 0) $WH.ae(span, $WH.ct(i == zoneList.length-1 ? LANG.and : LANG.comma));
-                var entry = null;
+                var entry = null, mapLink = null;
                 if(self.objectives[zoneList[i][0]].mappable > 0)
                 {
+                    // MergedWorlds: the name opens the zone's page, "(map)" after it picks the map below
                     entry = $WH.ce('a');
-                    entry.href = 'javascript:;';
+                    entry.href = '?zone=' + zoneList[i][0];
                     $WH.ae(entry, $WH.ct(self.objectives[zoneList[i][0]].zone));
-                    entry.onclick = function(link, zone) {
+
+                    mapLink = $WH.ce('a');
+                    mapLink.href = 'javascript:;';
+                    $WH.ae(mapLink, $WH.ct(LANG.mapper_map));
+                    mapLink.onclick = function(link, zone) {
                         self.update({ zone: zone });
                         g_setSelectedLink(link, 'mapper');
-                    }.bind(self, entry, zoneList[i][0]);
-                    entry.isLink = true;
+                    }.bind(self, mapLink, zoneList[i][0]);
+                    mapLink.isLink = true;
                 }
                 else
                 {
@@ -19911,9 +19905,15 @@ Mapper.prototype = {
                     }
                 }
                 $WH.ae(container, entry);
+                if(mapLink && zones.length > 1)
+                {
+                    $WH.ae(container, $WH.ct(' ('));
+                    $WH.ae(container, mapLink);
+                    $WH.ae(container, $WH.ct(')'));
+                }
 
                 if(zoneList[i][1] > maxIdx[1])
-                    maxIdx = [entry, zoneList[i][1]];
+                    maxIdx = [mapLink || entry, zoneList[i][1]];
             }
             return maxIdx[0];
         };
@@ -19967,7 +19967,7 @@ Mapper.prototype = {
         if(zones.length == 1 && this.missing == 0)
         {
             var span = $WH.ce('span');
-            span.innerHTML = LANG.mapper_entiretyinzone.replace('$$', '<b>' + this.objectives[zones[0][0]].zone + '</b>.');
+            span.innerHTML = LANG.mapper_entiretyinzone.replace('$$', '<a href="?zone=' + zones[0][0] + '">' + this.objectives[zones[0][0]].zone + '</a>.');
             $WH.ae(div, span);
             this.update({ zone: zones[0][0] });
         }

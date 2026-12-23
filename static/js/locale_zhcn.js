@@ -152,7 +152,7 @@ var mn_eqclasses = [
 // MergedWorlds: Database > Items by game of origin - global.js (g_mwBuildItemMenus) builds mn_items from the WoW categories below
 // (mn_items), these names, the Ragnarok Online categories (?_ragnarok_item.roCategory, item filter cr=322), mn_eqclasses and mn_rojobs
 var mn_items_mw = {
-    games: {0:"All Items", 4:"Warcraft and EverQuest Items", 2:"Warcraft Items", 1:"EverQuest Items", 3:"Ragnarok Items"},
+    games: {0:"All Items", 4:"Warcraft and EverQuest Items", 2:"Warcraft Items", 1:"EverQuest Items", 3:"Ragnarok Items", 5:"City of Heroes Items"},
     ragnarok: "Ragnarok",
     eqClasses: "EQ Classes",
     byClass: "By Class",
@@ -1134,6 +1134,7 @@ var mn_guides = [
 ];
 
 var mn_tools = [
+    [14,"Character Builder","?character-builder"], // MergedWorlds
     [0,"天赋模拟器","?talent",mn_talentCalc],
     [2,"猎人宠物模拟器","?petcalc",mn_petCalc],
     [9,"Ragnarok Character Builder","?rocalc"], // ROWOW
@@ -3452,6 +3453,7 @@ var LANG = {
 
     mapper_relevantlocs:   "相关地点",
     mapper_entiretyinzone: "此任务完整发生于$$",
+    mapper_map:            "地图",
     mapper_happensin:      "此任务部分发生于$$。",
     mapper_objectives: {
         ox:       "该任务在$$有目标。",

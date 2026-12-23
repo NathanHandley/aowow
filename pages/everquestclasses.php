@@ -25,7 +25,6 @@ class EverquestclassesPage extends GenericPage
 
     protected function generateContent()
     {
-        $classMap   = EverquestclassPage::classMap();
         $itemCounts = [];
         $spellCount = DB::Aowow()->selectCol('SELECT `eqClass` AS ARRAY_KEY, COUNT(*) FROM ?_everquest_spell_learn GROUP BY `eqClass`');
         // as many as the item list behind the link finds
@@ -34,21 +33,22 @@ class EverquestclassesPage extends GenericPage
                 if ($mask & (1 << ($i - 1)))
                     $itemCounts[$i] = ($itemCounts[$i] ?? 0) + 1;
 
-        $p  = Lang::game('eqClassPage');
+        $p  = Lang::eqclass();
         $h  = '<div class="pad"></div><p>'.$p['intro'].'</p><div class="pad"></div>';
         $h .= '<table class="listview-mode-default" style="width: 100%"><thead><tr>'.
-              '<th style="text-align: left">'.$p['class'].'</th><th style="text-align: left">'.$p['primaryOf'].'</th>'.
-              '<th style="text-align: left">'.$p['eligibleOf'].'</th><th>'.$p['items'].'</th><th>'.$p['spells'].'</th></tr></thead><tbody>';
+              '<th style="text-align: left">'.$p['class'].'</th><th style="text-align: left">'.$p['alignments'].'</th>'.
+              '<th style="text-align: left">'.$p['roles'].'</th><th>'.$p['items'].'</th><th>'.$p['spells'].'</th></tr></thead><tbody>';
 
         foreach (Lang::game('eqcl') as $id => $name)
         {
             if (!$name)
                 continue;
 
+            $open = EverquestclassPage::openTo($id);
             $h .= '<tr>'.
                   '<td style="text-align: left"><b>'.EverquestclassPage::classLink($id).'</b></td>'.
-                  '<td style="text-align: left">'.EverquestclassPage::wowClassLinks($classMap['primary'][$id] ?? []).'</td>'.
-                  '<td style="text-align: left">'.EverquestclassPage::wowClassLinks($classMap['eligible'][$id] ?? []).'</td>'.
+                  '<td style="text-align: left">'.Util::htmlEscape(implode(', ', $open[0][1] ?? [])).'</td>'.
+                  '<td style="text-align: left">'.Util::htmlEscape(implode(', ', $open[1][1] ?? [])).'</td>'.
                   '<td>'.(!empty($itemCounts[$id]) ? '<a href="?items&filter=ubr=1.0.'.$id.'">'.$itemCounts[$id].'</a>' : '').'</td>'.
                   '<td>'.(!empty($spellCount[$id]) ? '<a href="?spells=-15.'.$id.'">'.$spellCount[$id].'</a>' : '').'</td>'.
                   '</tr>';

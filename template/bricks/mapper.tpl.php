@@ -21,9 +21,15 @@ elseif (!empty($this->map['data'])):
 
         echo ' <span id="mapper-zone-generic">';
 
+        // MergedWorlds: the name opens the zone's page; with several zones the number behind it picks the map below
         $extra = $this->map['extra'];
-        echo Lang::concat($this->map['mapperData'], true, function ($areaData, $areaId) use ($extra) {
-            return '<a href="javascript:;" onclick="myMapper.update({zone: '.$areaId.'}); g_setSelectedLink(this, \'mapper\'); return false" onmousedown="return false">'.$extra[$areaId].'</a>&nbsp;('.array_sum(array_column($areaData, 'count')).')';
+        $multi = count($this->map['mapperData']) > 1;
+        echo Lang::concat($this->map['mapperData'], true, function ($areaData, $areaId) use ($extra, $multi) {
+            $n = array_sum(array_column($areaData, 'count'));
+            if ($multi)
+                $n = '<a href="javascript:;" class="mapper-pick" onclick="myMapper.update({zone: '.$areaId.'}); g_setSelectedLink(this, \'mapper\'); return false" onmousedown="return false">'.$n.'</a>';
+
+            return '<a href="?zone='.$areaId.'">'.$extra[$areaId].'</a>&nbsp;('.$n.')';
         });
 
         echo ".</span></div>\n";
@@ -75,7 +81,11 @@ elseif (!empty($this->map['data'])):
     endif;
 
     if ($this->type != Type::ZONE && $this->type != Type::QUEST):
-        echo "                \$WH.gE(\$WH.ge('mapper-zone-generic'), 'a')[0].onclick();\n";
+        if (count($this->map['mapperData'] ?? []) > 1):
+            echo "                \$('#mapper-zone-generic a.mapper-pick')[0].onclick();\n";
+        elseif (!empty($this->map['mapperData'])):
+            echo "                myMapper.update({zone: ".array_key_first($this->map['mapperData'])."});\n";
+        endif;
     endif;
 
 if (User::isIngroup(U_GROUP_MODERATOR)):

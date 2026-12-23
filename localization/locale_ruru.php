@@ -396,21 +396,6 @@ $lang = array(
         'eqClass'       => "EQ class",                      // EQWOW
         'eqLearnLevel'  => "EQ learn level",                // EQWOW
         'eqClasses'     => "EverQuest Classes",             // MergedWorlds: ?everquest-classes, ?everquest-class=<id>
-        'eqClassPage'   => array(                           // MergedWorlds
-            'class'      => "EverQuest Class",
-            'notFound'   => "This EverQuest class doesn't exist.",
-            'intro'      => "The EverQuest classes as MergedWorlds plays them. Every WoW class is also its primary EverQuest class, and can take a second EverQuest class.",
-            'eqClass'    => "EQ class",
-            'primaryOf'  => "Primary EQ class of",
-            'secondOf'   => "Default second EQ class of",
-            'eligibleOf' => "Can be the second EQ class of",
-            'items'      => "Usable items",
-            'spells'     => "Spells",
-            'allItems'   => "all usable items",
-            'allSpells'  => "all spells",
-            'id'         => "EQ class id",
-            'none'       => "None"
-        ),
         'ra'            => array(-2 => "Орда", -1 => "Альянс", null, "Человек", "Орк", "Дворф", "Ночной эльф", "Нежить", "Таурен", "Гном", "Тролль", null, "Эльф крови", "Дреней"),
         'rep'           => array("Ненависть", "Враждебность", "Неприязнь", "Равнодушие", "Дружелюбие", "Уважение", "Почтение", "Превознесение"),
         'st'            => array(

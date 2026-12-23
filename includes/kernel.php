@@ -109,6 +109,18 @@ spl_autoload_register(function ($class) {
         case 'Ragnarok':
             require_once 'includes/components/ROWOW/Ragnarok.class.php';
             break;
+        // COHWOW - City of Heroes creatures, items, powers, drops and shops (sqlgen cityofheroes)
+        case 'CityOfHeroes':
+            require_once 'includes/components/COH/CityOfHeroes.class.php';
+            break;
+        // EQWOW - EverQuest alternate abilities (mod_everquest_aa*) on the class pages and in the character builder
+        case 'EQAltAbilities':
+            require_once 'includes/components/EQWOW/EQAltAbilities.class.php';
+            break;
+        // MergedWorlds - classes, pairing rules, Meta grid and AAs of the character builder (filegen robuilder writes datasets/builder)
+        case 'CharacterBuilder':
+            require_once 'includes/components/MW/CharacterBuilder.class.php';
+            break;
     }
 });
 

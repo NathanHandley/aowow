@@ -86,6 +86,7 @@ class AjaxData extends AjaxHandler
                 case 'realms':
                 case 'statistics':
                 case 'ro-builder':                          // ROWOW - Ragnarok character builder
+                case 'builder':                             // MergedWorlds - character builder for every game
                     if (!Util::loadStaticFile($set, $result) && Cfg::get('DEBUG'))
                         $result .= "alert('could not fetch static data: ".$set."');";
 

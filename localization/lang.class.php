@@ -44,6 +44,11 @@ class Lang
     private static $emote;
     private static $enchantment;
 
+    // MergedWorlds - texts of their own files (localization/mergedworlds/<name>.php), English in every language
+    private static $eqclass;
+    private static $builder;
+    private static $coh;
+
     private static ?Locale $locale = null;
 
     public const FMT_RAW    = 0;
@@ -62,6 +67,9 @@ class Lang
 
         foreach ($lang as $k => $v)
             self::$$k = $v;
+
+        foreach (['eqclass', 'builder', 'coh'] as $k)       // MergedWorlds
+            self::$$k = require 'localization/mergedworlds/'.$k.'.php';
 
         // *cough* .. reuse-hacks (because copy-pastaing text for 5 locales sucks)
         self::$item['cat'][2] = [self::$item['cat'][2], self::$spell['weaponSubClass']];

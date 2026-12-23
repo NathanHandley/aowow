@@ -152,7 +152,7 @@ var mn_eqclasses = [
 // MergedWorlds: Database > Items by game of origin - global.js (g_mwBuildItemMenus) builds mn_items from the WoW categories below
 // (mn_items), these names, the Ragnarok Online categories (?_ragnarok_item.roCategory, item filter cr=322), mn_eqclasses and mn_rojobs
 var mn_items_mw = {
-    games: {0:"All Items", 4:"Warcraft and EverQuest Items", 2:"Warcraft Items", 1:"EverQuest Items", 3:"Ragnarok Items"},
+    games: {0:"All Items", 4:"Warcraft and EverQuest Items", 2:"Warcraft Items", 1:"EverQuest Items", 3:"Ragnarok Items", 5:"City of Heroes Items"},
     ragnarok: "Ragnarok",
     eqClasses: "EQ Classes",
     byClass: "By Class",
@@ -1082,6 +1082,7 @@ var mn_guides = [
 ];
 
 var mn_tools = [
+    [14,"Character Builder","?character-builder"], // MergedWorlds
     [0,"Talentrechner","?talent",mn_talentCalc],
     [2,"Begleiterrechner","?petcalc",mn_petCalc],
     [9,"Ragnarok Character Builder","?rocalc"], // ROWOW
@@ -3398,6 +3399,7 @@ var LANG = {
 
     mapper_relevantlocs:   "Betreffende Orte",
     mapper_entiretyinzone: "Die ganze Quest findet statt in $$",
+    mapper_map:            "Karte",
     mapper_happensin:      "Teil dieser Quest findet statt in $$.",
     mapper_objectives: {
         ox:       "Diese Quest hat Ziele in $$.",
