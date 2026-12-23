@@ -14,6 +14,8 @@ if (!CLI)
                   repeated layouts of an event map stay reachable by link, but in no list, menu or search
     ?_creature  - doors, transports, cars, mission props and nameless entries leave the lists: the converter gives a door or prop creature
                   type 10 and a car 9, a character 7
+    ?_spawns    - where the villains of the streets may stand: the encounter points, which the module fills as a hero comes near (CityOfHeroes_Encounters.cpp).
+                  The other spawns are the "spawns" script's
     ?_coh_item  - what kind of thing an item is (CityOfHeroes::CATEGORIES), for the item filter and the menu
     ?_coh_drop  - the ranks whose defeat gives an item, with the levels and the chance (CityOfHeroes::tableSets, the module's own roll on average)
 */
@@ -25,14 +27,16 @@ CLISetup::registerSetup("sql", new class extends SetupScript
     );
 
     protected $worldDependency = ['creature_template', 'mod_cityofheroes_map', 'mod_cityofheroes_boost', 'mod_cityofheroes_boost_item', 'mod_cityofheroes_boost_set_piece', 'mod_cityofheroes_recipe',
-                                  'mod_cityofheroes_salvage', 'mod_cityofheroes_inspiration', 'mod_cityofheroes_item_set', 'mod_cityofheroes_reward_drop', 'mod_cityofheroes_creature_template'];
-    protected $setupAfter      = [['creature', 'zones', 'items', 'source'], []];
+                                  'mod_cityofheroes_salvage', 'mod_cityofheroes_inspiration', 'mod_cityofheroes_item_set', 'mod_cityofheroes_reward_drop', 'mod_cityofheroes_creature_template',
+                                  'mod_cityofheroes_encounter_group', 'mod_cityofheroes_mission_spawn', 'mod_cityofheroes_mission_actor', 'mod_cityofheroes_mission_villain'];
+    protected $setupAfter      = [['creature', 'zones', 'items', 'source', 'spawns'], []];
 
+    private const ENCOUNTER_PINS = 60;                      // pins of one villain on one map, at most
     private const MAX_LEVEL = 50;                           // City of Heroes' own; a zone without an upper limit has 999
 
     public function generate(array $ids = []) : bool
     {
-        return $this->zones() && $this->creatures() && $this->items() && $this->drops();
+        return $this->zones() && $this->creatures() && $this->encounters() && $this->items() && $this->drops();
     }
 
     private function zones() : bool
@@ -158,6 +162,106 @@ CLISetup::registerSetup("sql", new class extends SetupScript
             return 103;
 
         return strpos($name, 'Crafted_') === 0 ? 104 : 108;
+    }
+
+    // Who can stand at an encounter point: every villain its spawns' actors may be (PickVillain), at the levels the spawn or its neighborhood has.  Left out: the
+    // actors of a vision phase and the civilians
+    private function encounters() : bool
+    {
+        DB::Aowow()->query('DELETE FROM ?_spawns WHERE `type` = ?d AND `guid` >= ?d', Type::NPC, CityOfHeroes::ENCOUNTER_GUID);
+
+        $villains = [];                                     // group|type => level => creatures
+        foreach (DB::World()->select('SELECT LOWER(CONCAT(`VillainGroup`, "|", `VillainType`)) AS `k`, `Level` AS `l`, `CreatureTemplateID` AS `c` FROM mod_cityofheroes_mission_villain ORDER BY `Level`') as $r)
+            $villains[$r['k']][(int)$r['l']][] = (int)$r['c'];
+
+        $spawns = [];
+        foreach (DB::World()->select('SELECT LOWER(`SpawnKey`) AS `k`, LOWER(`VillainGroup`) AS `g`, `MinVillainLevel` AS `min`, `MaxVillainLevel` AS `max`, `SpawnFlags` & 2 AS `nhood` FROM mod_cityofheroes_mission_spawn WHERE `SpawnKey` LIKE "Script:%"') as $r)
+            $spawns[$r['k']] = $r;
+
+        $actors = [];
+        foreach (DB::World()->select('SELECT DISTINCT LOWER(`SpawnKey`) AS `k`, `CreatureTemplateID` AS `c`, LOWER(`VillainGroup`) AS `g`, LOWER(`VillainType`) AS `t`, `AltCreatureTemplateIDs` AS `alt` FROM mod_cityofheroes_mission_actor WHERE `SpawnKey` LIKE "Script:%" AND `ExclusivePhase` = ""') as $r)
+            $actors[$r['k']][] = $r;
+
+        $known = [];
+        $who   = function(string $key, int $min, int $max) use (&$known, $villains, $spawns, $actors) : array
+        {
+            $spawn = $spawns[$key] ?? ['g' => '', 'min' => 0, 'max' => 0, 'nhood' => 0];
+            if (!$spawn['nhood'] || !$min)
+                $min = $spawn['min'];
+            if (!$spawn['nhood'] || !$max)
+                $max = $spawn['max'];
+
+            $min = max(1, $min);
+            $max = max($min, $max);
+            if (isset($known[$key][$min][$max]))
+                return $known[$key][$min][$max];
+
+            $out = [];
+            foreach ($actors[$key] ?? [] as $a)
+            {
+                if ($a['alt'])
+                    $out += array_flip(array_map('intval', explode(',', $a['alt'])));
+                else if ($a['c'])
+                    $out[(int)$a['c']] = 0;
+                else if ($kinds = $villains[($a['g'] ?: $spawn['g']).'|'.$a['t']] ?? [])
+                    for ($level = $min; $level <= $max; $level++)
+                    {
+                        $at = array_key_first($kinds);      // the nearest level at or below, else the lowest
+                        foreach ($kinds as $l => $_)
+                            if ($l <= $level)
+                                $at = $l;
+                        $out += array_flip($kinds[$at]);
+                    }
+            }
+
+            unset($out[0]);
+            return $known[$key][$min][$max] = array_keys($out);
+        };
+
+        $guid  = CityOfHeroes::ENCOUNTER_GUID;
+        $areas = DB::Aowow()->select('SELECT w.`mapId` AS ARRAY_KEY, w.`areaId`, w.`left`, w.`right`, w.`top`, w.`bottom` FROM ?_worldmaparea w JOIN ?_zones z ON z.`id` = w.`areaId` WHERE w.`areaId` BETWEEN ?d AND ?d', Game::COH_AREA_MIN, Game::COH_AREA_MAX);
+        $seen  = [];
+        foreach ($areas as $map => $a)
+        {
+            if ($a['left'] == $a['right'] || $a['top'] == $a['bottom'])
+                continue;
+
+            $places = [];                                   // creature => 2 % square of the map => place
+            foreach (DB::World()->select('SELECT `X` AS `x`, `Y` AS `y`, LOWER(`SpawnKeys`) AS `keys`, `NHoodMinLevel` AS `min`, `NHoodMaxLevel` AS `max` FROM mod_cityofheroes_encounter_group WHERE `MapID` = ?d ORDER BY `GroupID`, `PointIndex`', $map) as $p)
+            {
+                $x = round(($a['left'] - $p['y']) * 100 / ($a['left'] - $a['right']), 1);
+                $y = round(($a['top'] - $p['x']) * 100 / ($a['top'] - $a['bottom']), 1);
+                if ($x < 0.1 || $x > 99.9 || $y < 0.1 || $y > 99.9)
+                    continue;
+
+                foreach (explode(';', $p['keys']) as $key)
+                    foreach ($who(trim($key), (int)$p['min'], (int)$p['max']) as $c)
+                        $places[$c][(int)($x / 2) * 100 + (int)($y / 2)] ??= [$x, $y];
+            }
+
+            $rows = [];
+            foreach ($places as $c => $points)
+            {
+                for ($size = 3; count($points) > self::ENCOUNTER_PINS; $size++)
+                {
+                    $wider = [];
+                    foreach ($points as $xy)
+                        $wider[(int)($xy[0] / $size) * 100 + (int)($xy[1] / $size)] ??= $xy;
+                    $points = $wider;
+                }
+
+                $seen[$c] = true;
+                foreach ($points as [$x, $y])
+                    $rows[] = '('.$guid++.', '.Type::NPC.', '.$c.', 0, 0, 1, '.$a['areaId'].', 0, '.$x.', '.$y.', 0)';
+            }
+
+            foreach (array_chunk($rows, 5000) as $chunk)
+                DB::Aowow()->query('INSERT INTO ?_spawns (`guid`, `type`, `typeId`, `respawn`, `spawnMask`, `phaseMask`, `areaId`, `floor`, `posX`, `posY`, `pathId`) VALUES '.implode(', ', $chunk));
+        }
+
+        CLI::write('[cityofheroes] encounters: '.count($seen).' creatures at '.($guid - CityOfHeroes::ENCOUNTER_GUID).' places');
+
+        return true;
     }
 
     private function drops() : bool

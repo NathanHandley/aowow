@@ -27,6 +27,7 @@ class CityOfHeroes
     );
 
     public const MAX_VILLAIN_LEVEL = 55;                    // the tables' own; players end at 50
+    public const ENCOUNTER_GUID    = 1500000000;            // ?_spawns.guid of the first encounter place; the world's own are far below
 
     private const RANKS = ['Small' => 'Underling', 'Minion' => 'Minion', 'Lieutenant' => 'Lieutenant', 'Sniper' => 'Sniper', 'Boss' => 'Boss', 'Elite' => 'Elite Boss',
         'ArchVillain' => 'Archvillain', 'ArchVillain2' => 'Archvillain (stronger)', 'BigMonster' => 'Giant Monster', 'Pet' => 'Pet', 'Destructible' => 'Object'];
@@ -148,6 +149,12 @@ class CityOfHeroes
             $out[(int)$r['item']] = ['price' => (int)$r['price'], 'rel' => self::RELATIONSHIPS[$r['rel']] ?? '', 'page' => $r['page']];
 
         return $out;
+    }
+
+    // does it come with the encounters of the streets (sqlgen cityofheroes, ?_spawns)
+    public static function hasEncounters(int $creatureId) : bool
+    {
+        return Game::isCohCreature($creatureId) && DB::Aowow()->selectCell('SELECT 1 FROM ?_spawns WHERE `type` = ?d AND `typeId` = ?d AND `guid` >= ?d LIMIT 1', Type::NPC, $creatureId, self::ENCOUNTER_GUID);
     }
 
     // does a person keep a shop, be it one that only buys

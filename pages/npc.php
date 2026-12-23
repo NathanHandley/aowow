@@ -611,6 +611,9 @@ class NpcPage extends GenericPage
         $this->worldBoss    = $worldBoss;                   // EQWOW - open world raid boss scaling
         $this->eqCombat     = EQCombatAbilities::get($this->typeId);
         $this->eqMovement   = EQPathing::getMovementNotes($this->typeId);     // after getSpawns(): notes the grids it drew
+        // COHWOW - the villains of the streets: the pins are where one may be, not where it stands
+        if (CityOfHeroes::hasEncounters($this->typeId))
+            $this->eqMovement[] = 'City of Heroes fills its streets as you come near: a pin is an encounter place where this villain is one of those that may stand there. Of many places close together only some are shown.';
         $this->quotes       = $this->getQuotes();
         $this->reputation   = $this->getOnKillRep($_altIds, $mapType);
         $this->smartAI      = $sai ? $sai->getMarkdown() : null;
