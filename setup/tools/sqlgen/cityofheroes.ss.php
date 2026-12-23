@@ -15,7 +15,7 @@ if (!CLI)
     ?_creature  - doors, transports, cars, mission props and nameless entries leave the lists: the converter gives a door or prop creature
                   type 10 and a car 9, a character 7
     ?_spawns    - where the villains of the streets may stand: the encounter points, which the module fills as a hero comes near (CityOfHeroes_Encounters.cpp).
-                  The other spawns are the "spawns" script's
+                  The other spawns are the "spawns" script's, which empties the whole table: after a "spawns" run, run this script again
     ?_coh_item  - what kind of thing an item is (CityOfHeroes::CATEGORIES), for the item filter and the menu
     ?_coh_drop  - the ranks whose defeat gives an item, with the levels and the chance (CityOfHeroes::tableSets, the module's own roll on average)
 */
