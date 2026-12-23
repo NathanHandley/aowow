@@ -267,7 +267,9 @@ MWB.tabs.push({
 
 // ?talent#<build>:<glyphs> and ?rocalc#<build> come here with &from= (index.php); the browser keeps the part after #
 MWB.readOldLink = function() {
-    var from = $WH.g_getGets().from, hash = location.hash ? decodeURIComponent(location.hash.substr(1)) : '', c = null, b = MWB.build, load;
+    var from = $WH.g_getGets().from, hash = location.hash.substr(1), c = null, b = MWB.build, load;
+    try { hash = decodeURIComponent(hash); }
+    catch (e) { hash = '?'; }                               // a broken % in it: no build of the old pages
     if (from === undefined)
         return false;
 

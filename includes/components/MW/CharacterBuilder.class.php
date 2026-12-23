@@ -135,7 +135,7 @@ class CharacterBuilder
         }
 
         // the server writes its build here at every start: says which rules the page shows
-        $data['built'] = [(string)DB::World()->selectCell('SELECT `core_revision` FROM version LIMIT 1') ?: '?', date('Y-m-d')];
+        $data['built'] = [(string)DB::World()->selectCell('SELECT `core_revision` FROM version LIMIT 1') ?: '?', (string)DB::World()->selectCell('SELECT CURDATE()')];
         $data['meta']  = self::metaGrid($errors);
 
         return $data;
