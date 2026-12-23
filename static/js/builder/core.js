@@ -166,7 +166,7 @@ MWB.activeClasses = function(world) {
 };
 
 MWB.topLevel = function(world) {
-    return g_mw_builder.worlds[world];
+    return g_mw_builder.levels[world];
 };
 
 MWB.className = function(c) {

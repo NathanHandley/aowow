@@ -19,7 +19,8 @@ class CharacterBuilder
     /* What the server knows from its code and its config only, no table has it.  Check these when one of them changes on the server:
          in RULES below
            metaPoints 80     config MW.Meta.MaxPoints
-           talentRate 2      config Rate.Talent
+           talentRate 1      config Rate.Talent
+           levelCap 71       config EverQuest.Player.LevelCap: a level that can't be reached (the realms set it; the default is 0, no cap)
            talentLevel 10    code   Player::CalculateTalentsPoints
          in static/js/builder/
            two different roles, a class needs one of them     core.js       MWClassMgr::HasClassMatrixAttributes and the class closed reasons (MWClasses.h, MW_CLASS_CLOSED_*)
@@ -32,9 +33,13 @@ class CharacterBuilder
     */
     private const RULES = array(
         'metaPoints'  => 80,                                // MW.Meta.MaxPoints: floor(points x levels gained / (top level - 1)) of the Primary (MWMetaMgr::PointsFor)
-        'talentRate'  => 2,                                 // Rate.Talent
+        'talentRate'  => 1,                                 // Rate.Talent
         'talentLevel' => 10                                 // the first talent point: (level - 9) x rate; a Secondary's level is at most the Primary's (Player::CalculateTalentsPoints)
     );
+
+    // EverQuest.Player.LevelCap (0: none): Warcraft and EverQuest classes stop at the level below it, the other worlds' classes at their own top level
+    private const LEVEL_CAP        = 71;
+    private const LEVEL_CAP_WORLDS = [self::WORLD_WOW, self::WORLD_EQ];
 
     // what static/js/builder/ knows how to show and to check
     private const GRID_VERSION = 3;
@@ -69,7 +74,8 @@ class CharacterBuilder
     {
         $data = array(
             'rules'   => self::RULES,
-            'worlds'  => [],                                // world => top level (MWMetaMgr::GetTopLevel)
+            'worlds'  => [],                                // world => top level, the one Meta Points are counted to (MWMetaMgr::GetTopLevel)
+            'levels'  => [],                                // world => the highest level a player can reach
             'pairs'   => [],                                // [primary's world mask, secondary's world mask]: a pair is allowed if one of them has both
             'classes' => [],                                // [world, id, name, roles, alignments, genders, class whose level stats it uses, mana]
             'bonus'   => [],                                // WoW class => EQ class: the Bonus class of a WoW Primary with an EQ Secondary
@@ -89,7 +95,11 @@ class CharacterBuilder
             return $data;
 
         foreach (DB::World()->select('SELECT * FROM mw_world') as $w)
-            $data['worlds'][(int)$w['world']] = (int)($w['play_max_level'] ?: $w['max_level']);
+        {
+            $top = (int)($w['play_max_level'] ?: $w['max_level']);
+            $data['worlds'][(int)$w['world']] = $top;
+            $data['levels'][(int)$w['world']] = self::LEVEL_CAP && in_array($w['world'], self::LEVEL_CAP_WORLDS) ? min($top, self::LEVEL_CAP - 1) : $top;
+        }
 
         foreach (DB::World()->select('SELECT DISTINCT `primary_world_mask` AS "p", `secondary_world_mask` AS "s" FROM mw_world_rule') as $r)
             $data['pairs'][] = [(int)$r['p'], (int)$r['s']];
@@ -136,12 +146,12 @@ class CharacterBuilder
 
         // the server writes its build here at every start: says which rules the page shows
         $data['built'] = [(string)DB::World()->selectCell('SELECT `core_revision` FROM version LIMIT 1') ?: '?', (string)DB::World()->selectCell('SELECT CURDATE()')];
-        $data['meta']  = self::metaGrid($errors);
+        $data['meta']  = self::metaGrid($data['levels'], $errors);
 
         return $data;
     }
 
-    private static function metaGrid(array &$errors) : array
+    private static function metaGrid(array $levels, array &$errors) : array
     {
         $grid = array(
             'version' => (int)DB::World()->selectCell('SELECT `version` FROM mw_meta_grid ORDER BY `id` LIMIT 1'),
@@ -149,7 +159,7 @@ class CharacterBuilder
             'edges'   => [],                                // [node, node, shape, cx, cy]
             'stats'   => [],                                // stat => [[worlds (0: all), name, format]..]
             'caps'    => [],                                // stat => [max, min]
-            'sources' => []                                 // names of the points that aren't from levels
+            'sources' => []                                 // names of the points that aren't from levels, of the levels a player can reach
         );
 
         if ($grid['version'] != self::GRID_VERSION)
@@ -196,8 +206,9 @@ class CharacterBuilder
             $grid['caps'][(int)$c[0]] = [$c[1] === null ? null : (float)$c[1], $c[2] === null ? null : (float)$c[2]];
         }
 
-        foreach (DB::World()->select('SELECT `name`, `points` FROM mw_meta_point_source ORDER BY `id`') as $s)
-            $grid['sources'][] = [$s['name'], (int)$s['points']];
+        foreach (DB::World()->select('SELECT `name`, `points`, `world`, `class_level` FROM mw_meta_point_source ORDER BY `id`') as $s)
+            if ($s['class_level'] <= ($levels[(int)$s['world']] ?? 0))
+                $grid['sources'][] = [$s['name'], (int)$s['points']];
 
         if (!$grid['nodes'])
             $errors[] = 'the Meta grid is empty';

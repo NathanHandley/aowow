@@ -51,7 +51,7 @@ MWB.meta = {
     M.points = function() {
         var p = MWB.build.classes[0], levels = 0;
         if (p) {
-            var den = MWB.topLevel(p[0]) - 1;
+            var den = g_mw_builder.worlds[p[0]] - 1;            // also above what a player can reach today
             levels = den > 0 ? Math.floor(g_mw_builder.rules.metaPoints * Math.min(MWB.build.levels[0] - 1, den) / den) : 0;
         }
 
