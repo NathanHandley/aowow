@@ -788,11 +788,12 @@ class ItemPage extends genericPage
         {
             $this->extendGlobalData($saItems->getJSGlobals(GLOBALINFO_SELF));
 
-            $this->lvTabs[] = [ItemList::$brickFile, array(
-                'data' => array_values($saItems->getListviewData()),
-                'name' => '$LANG.tab_seealso',
-                'id'   => 'see-also'
-            )];
+            $saRows  = array_values($saItems->getListviewData());
+            $tabData = ['name' => '$LANG.tab_seealso', 'id' => 'see-also'];
+            if (Game::isCohItem($this->typeId) && CityOfHeroes::addKinds($saRows))  // COHWOW
+                $tabData += ['extraCols' => [CityOfHeroes::kindColumn()], 'hiddenCols' => ['type', 'slot', 'side', 'source']];
+
+            $this->lvTabs[] = [ItemList::$brickFile, ['data' => $saRows] + $tabData];
         }
 
         // tab: starts (quest)
@@ -914,9 +915,12 @@ class ItemPage extends genericPage
                         $row['cohcount'] = $cohRecipe['needs'][$id];
                 unset($row);
 
-                $tabData = ['data' => array_values($rows), 'name' => $tabName, 'id' => $tabId, 'hiddenCols' => ['source', 'side', 'slot', 'reqlevel']];
+                $hasKinds = CityOfHeroes::addKinds($rows);
+                $tabData  = ['data' => array_values($rows), 'name' => $tabName, 'id' => $tabId, 'hiddenCols' => ['source', 'side', 'slot', 'reqlevel', 'type']];
+                if ($hasKinds)
+                    $tabData['extraCols'][] = CityOfHeroes::kindColumn();
                 if ($tabId == 'needs')
-                    $tabData['extraCols'] = ["\$Listview.funcBox.createSimpleCol('cohcount', 'Number', '10%', 'cohcount')"];
+                    $tabData['extraCols'][] = "\$Listview.funcBox.createSimpleCol('cohcount', 'Number', '10%', 'cohcount')";
 
                 $this->lvTabs[] = [ItemList::$brickFile, $tabData];
             }

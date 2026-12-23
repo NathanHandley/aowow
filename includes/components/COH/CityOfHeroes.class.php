@@ -465,6 +465,26 @@ class CityOfHeroes
     /* items */
     /*********/
 
+    // the kind of each City of Heroes item of a list, for its extra column (kindColumn): the list's own Type column has only Warcraft's classes
+    public static function addKinds(array &$rows) : bool
+    {
+        $ids = array_filter(array_column($rows, 'id'), [Game::class, 'isCohItem']);
+        if (!$ids || !self::enabled())
+            return false;
+
+        $kinds = DB::Aowow()->selectCol('SELECT `id` AS ARRAY_KEY, `category` FROM ?_coh_item WHERE `id` IN (?a)', $ids);
+        foreach ($rows as &$row)
+            if (isset($kinds[$row['id']]))
+                $row['cohkind'] = self::categoryName((int)$kinds[$row['id']]);
+
+        return !!$kinds;
+    }
+
+    public static function kindColumn() : string
+    {
+        return "\$Listview.funcBox.createSimpleCol('cohkind', 'Kind', '18%', 'cohkind')";
+    }
+
     // infobox lines of an item: its kind, its set, what a recipe makes
     public static function itemInfobox(int $itemId) : array
     {

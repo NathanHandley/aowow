@@ -1,6 +1,6 @@
 <?php
-// link to wowhead
-if (isset($this->redButtons[BUTTON_WOWHEAD])):
+// link to wowhead (MergedWorlds: which knows only Warcraft's own)
+if (isset($this->redButtons[BUTTON_WOWHEAD]) && Game::isWarcraftId((int)$this->type, (int)$this->typeId)):
     if ($this->redButtons[BUTTON_WOWHEAD]):
         echo '<a href="'.$this->wowheadLink.'" rel="np" class="button-red"><em><b><i>Wowhead</i></b><span>Wowhead</span></em></a>';
     else:

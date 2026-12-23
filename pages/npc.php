@@ -916,6 +916,8 @@ class NpcPage extends GenericPage
                 unset($row);
 
                 $extraCols = ["\$Listview.funcBox.createSimpleCol('cohprice', 'Influence', '10%', 'cohprice')"];
+                if (CityOfHeroes::addKinds($rows))
+                    $extraCols[] = CityOfHeroes::kindColumn();
                 if (array_filter(array_column($cohSells, 'rel')))
                     $extraCols[] = "\$Listview.funcBox.createSimpleCol('cohrel', 'Sold to', '10%', 'cohrel')";
                 if (array_filter(array_column($cohSells, 'page')))
@@ -926,7 +928,7 @@ class NpcPage extends GenericPage
                     'name'       => '$LANG.tab_sells',
                     'id'         => 'sells-coh',
                     'extraCols'  => $extraCols,
-                    'hiddenCols' => ['source', 'side', 'slot', 'reqlevel']
+                    'hiddenCols' => ['source', 'side', 'slot', 'reqlevel', 'type']
                 )];
             }
         }
