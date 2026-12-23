@@ -393,21 +393,6 @@ $lang = array(
         'sc'            => ["Physical", "Holy", "Fire", "Nature", "Frost", "Shadow", "Arcane"],                                                                                     // STRING_SCHOOL_*
         'cl'            => [null, "Warrior", "Paladin", "Hunter", "Rogue", "Priest", "Death Knight", "Shaman", "Mage", "Warlock", null, "Druid"],                                   // ChrClasses.dbc
         'eqClasses'     => "EverQuest Classes",             // MergedWorlds: ?everquest-classes, ?everquest-class=<id>
-        'eqClassPage'   => array(                           // MergedWorlds
-            'class'      => "EverQuest Class",
-            'notFound'   => "This EverQuest class doesn't exist.",
-            'intro'      => "The EverQuest classes as MergedWorlds plays them. Every WoW class is also its primary EverQuest class, and can take a second EverQuest class.",
-            'eqClass'    => "EQ class",
-            'primaryOf'  => "Primary EQ class of",
-            'secondOf'   => "Default second EQ class of",
-            'eligibleOf' => "Can be the second EQ class of",
-            'items'      => "Usable items",
-            'spells'     => "Spells",
-            'allItems'   => "all usable items",
-            'allSpells'  => "all spells",
-            'id'         => "EQ class id",
-            'none'       => "None"
-        ),
         'eqcl'          => [null, "Warrior", "Cleric", "Paladin", "Ranger", "Shadow Knight", "Druid", "Monk", "Bard", "Rogue", "Shaman", "Necromancer", "Wizard", "Magician", "Enchanter", "Beastlord"], // EQWOW: EQ classes (server ids 1-15, mask bit = 1 << (id - 1))
         'eqClass'       => "EQ class",                      // EQWOW
         'eqLearnLevel'  => "EQ learn level",                // EQWOW

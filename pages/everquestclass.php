@@ -4,8 +4,9 @@ if (!defined('AOWOW_REVISION'))
     die('illegal access');
 
 
-// MergedWorlds - one EverQuest class: ?everquest-class=<EQ class id 1-15> - the WoW classes it belongs to (mod_everquest_classmap),
-// the items it may use (?_everquest_item.eqClassMask, as the item filter's "Usable by" EverQuest rows) and its spells (?_everquest_spell_learn)
+// MergedWorlds - one EverQuest class: ?everquest-class=<EQ class id 1-15> - the alignments and roles it is open to (mw_class), its spells by
+// school (?_everquest_spell_learn), its alternate abilities (EQAltAbilities) and the items it may use (?_everquest_item.eqClassMask, as the
+// item filter's "Usable by" EverQuest rows)
 // menuId 105: EverQuest Classes  g_initPath()
 //  tabId   0: Database           g_initHeader()
 class EverquestclassPage extends GenericPage
@@ -19,38 +20,18 @@ class EverquestclassPage extends GenericPage
 
     private   $classId       = 0;
 
+    private const SCHOOL_MIN = 810;                         // the skill lines of EverQuest's schools and instruments
+    private const SCHOOL_MAX = 820;
+
     public function __construct($pageCall, $id)
     {
         parent::__construct($pageCall, $id);
 
         $this->classId = is_numeric($id) ? intVal($id) : 0;
         if ($this->classId < 1 || $this->classId > 15 || !Lang::game('eqcl', $this->classId))
-            $this->notFound(Lang::game('eqClassPage', 'class'), Lang::game('eqClassPage', 'notFound'));
+            $this->notFound(Lang::eqclass('class'), Lang::eqclass('notFound'));
 
         $this->name = Lang::game('eqcl', $this->classId);
-    }
-
-    // [primary => [eqClass => [wowClass, ..]], second => [..], eligible => [..]] from mod_everquest_classmap (empty without the mod tables)
-    public static function classMap() : array
-    {
-        static $map = null;
-        if ($map !== null)
-            return $map;
-
-        $map = ['primary' => [], 'second' => [], 'eligible' => []];
-        if (!DB::World()->selectCell('SHOW TABLES LIKE "mod_everquest_classmap"'))
-            return $map;
-
-        foreach (DB::World()->select('SELECT `wowclass`, `eqclass_base`, `eqclass_defaultsecond`, `eqclass_eligiblesecond_mask` FROM mod_everquest_classmap ORDER BY `wowclass`') as $r)
-        {
-            $map['primary'][$r['eqclass_base']][]          = (int)$r['wowclass'];
-            $map['second'][$r['eqclass_defaultsecond']][]  = (int)$r['wowclass'];
-            for ($i = 1; $i <= 15; $i++)
-                if ($r['eqclass_eligiblesecond_mask'] & (1 << ($i - 1)))
-                    $map['eligible'][$i][] = (int)$r['wowclass'];
-        }
-
-        return $map;
     }
 
     public static function classLink(int $eqClass) : string
@@ -58,9 +39,20 @@ class EverquestclassPage extends GenericPage
         return '<a href="?everquest-class='.$eqClass.'">'.Util::htmlEscape(Lang::game('eqcl', $eqClass)).'</a>';
     }
 
-    public static function wowClassLinks(array $wowClasses) : string
+    // [label, names] of the alignments and of the roles the class is open to (mw_class); empty without the table
+    public static function openTo(int $eqClass) : array
     {
-        return implode(', ', array_map(fn($c) => '<a href="?class='.$c.'" class="c'.$c.'">'.Util::htmlEscape(Lang::game('cl', $c)).'</a>', $wowClasses));
+        if (!($c = CharacterBuilder::getClass(CharacterBuilder::WORLD_EQ, $eqClass)))
+            return [];
+
+        $out = [];
+        foreach (['alignment' => 'alignments', 'role' => 'roles'] as $one => $many)
+        {
+            $names = CharacterBuilder::maskNames((int)$c[$one.'_mask'], $many);
+            $out[] = [Lang::eqclass(count($names) == 1 ? $one : $many), $names];
+        }
+
+        return $out;
     }
 
     protected function generatePath()
@@ -70,28 +62,35 @@ class EverquestclassPage extends GenericPage
 
     protected function generateTitle()
     {
-        array_unshift($this->title, $this->name, Lang::game('eqClassPage', 'class'));
+        array_unshift($this->title, $this->name, Lang::eqclass('class'));
     }
 
     protected function generateContent()
     {
-        $p   = Lang::game('eqClassPage');
-        $map = self::classMap();
-        $id  = $this->classId;
+        $id = $this->classId;
 
-        /* summary */
-        $rows   = [];
-        $rows[] = [$p['id'], $id];
-        foreach (['primary' => 'primaryOf', 'second' => 'secondOf', 'eligible' => 'eligibleOf'] as $k => $label)
-            $rows[] = [$p[$label], self::wowClassLinks($map[$k][$id] ?? []) ?: '<span class="q0">'.$p['none'].'</span>'];
-        $rows[] = [$p['items'], '<a href="?items&filter=ubr=1.0.'.$id.'">'.$p['allItems'].'</a>'];
-        $rows[] = [$p['spells'], '<a href="?spells=-15.'.$id.'">'.$p['allSpells'].'</a>'];
+        /* whom the class is open to */
+        $h = '<div class="pad"></div>';
+        foreach (self::openTo($id) as [$label, $names])
+            $h .= '<div style="line-height: 1.6">'.$label.': <b class="q1">'.Util::htmlEscape(implode(', ', $names)).'</b></div>';
+        $this->extraHTML = $h.'<div class="pad"></div>';
 
-        $h  = '<div class="pad"></div><table class="infobox" style="float: none; width: auto"><tbody>';
-        foreach ($rows as [$k, $v])
-            $h .= '<tr><th style="text-align: left; padding-right: 1em">'.$k.'</th><td>'.$v.'</td></tr>';
-        $h .= '</tbody></table><div class="pad"></div>';
-        $this->extraHTML = $h;
+        $this->addSpellTabs($id);
+
+        /* alternate abilities */
+        if ($aas = EQAltAbilities::listviewData($id))
+        {
+            $this->addScript(
+                [SC_JS_STRING, 'var g_eqclass = '.Util::toJSON(array_filter(Lang::eqclass(), fn($k) => substr($k, 0, 2) == 'lv', ARRAY_FILTER_USE_KEY)).';'],
+                [SC_JS_FILE,   'js/eqclass.js']
+            );
+            $this->lvTabs[] = ['eqaa', array(
+                'data' => $aas,
+                'name' => Lang::eqclass('aas'),
+                'sort' => ['tree', 'tier', 'name'],
+                'note' => sprintf(Lang::eqclass('aaNote'), EQAltAbilities::trees()[$id][1]['tierPoints'])
+            )];
+        }
 
         /* usable items (as the item filter's "Usable by" EverQuest row) */
         $itemIds = DB::Aowow()->selectCol('SELECT `id` FROM ?_everquest_item WHERE `eqClassMask` & ?d', 1 << ($id - 1));
@@ -108,7 +107,7 @@ class EverquestclassPage extends GenericPage
                 $tab = array(
                     'data' => array_values($items->getListviewData()),
                     'id'   => 'items',
-                    'name' => $p['items']
+                    'name' => Lang::eqclass('items')
                 );
                 if ($items->getMatches() > Cfg::get('SQL_LIMIT_DEFAULT'))
                 {
@@ -118,36 +117,41 @@ class EverquestclassPage extends GenericPage
                 $this->lvTabs[] = [ItemList::$brickFile, $tab];
             }
         }
+    }
 
-        /* spells, with the class' learn level (from spell scrolls) as level, as ?spells=-15.<id> shows them */
+    // one tab per EverQuest school (the skill line each spell is learned under, 810 - 820), in alphabetical order, the few without one last;
+    // level is the class' learn level (from spell scrolls), as ?spells=-15.<id> shows them
+    private function addSpellTabs(int $id) : void
+    {
         $eqLearn = DB::Aowow()->selectCol('SELECT `spellId` AS ARRAY_KEY, `learnLevel` FROM ?_everquest_spell_learn WHERE `eqClass` = ?d', $id);
-        if ($eqLearn)
-        {
-            $spells = new SpellList(array(['s.id', array_keys($eqLearn)], Cfg::get('SQL_LIMIT_DEFAULT')), ['calcTotal' => true]);
-            if (!$spells->error)
-            {
-                $this->extendGlobalData($spells->getJSGlobals(GLOBALINFO_SELF | GLOBALINFO_RELATED));
-                $data = $spells->getListviewData();
-                foreach ($data as $spellId => &$row)
-                    if (isset($eqLearn[$spellId]))
-                        $row['level'] = $eqLearn[$spellId];
-                unset($row);
+        if (!$eqLearn)
+            return;
 
-                $tab = array(
-                    'data'        => array_values($data),
-                    'id'          => 'spells',
-                    'name'        => $p['spells'],
+        $spells = new SpellList(array(['s.id', array_keys($eqLearn)], Cfg::get('SQL_LIMIT_NONE')));
+        if ($spells->error)
+            return;
+
+        $this->extendGlobalData($spells->getJSGlobals(GLOBALINFO_SELF | GLOBALINFO_RELATED));
+        $schools  = DB::Aowow()->selectCol('SELECT `id` AS ARRAY_KEY, `name_loc0` FROM ?_skillline WHERE `id` BETWEEN ?d AND ?d ORDER BY `name_loc0`', self::SCHOOL_MIN, self::SCHOOL_MAX);
+        $bySchool = array_fill_keys(array_keys($schools), []) + [0 => []];
+        $lines    = DB::Aowow()->selectCol('SELECT `id` AS ARRAY_KEY, `skillLine1` FROM ?_spell WHERE `id` IN (?a)', array_keys($eqLearn));
+
+        foreach ($spells->getListviewData() as $spellId => $row)
+        {
+            $row['level'] = $eqLearn[$spellId] ?? $row['level'] ?? 0;
+            $bySchool[isset($schools[$lines[$spellId] ?? 0]) ? $lines[$spellId] : 0][] = $row;
+        }
+
+        foreach ($bySchool as $school => $rows)
+            if ($rows)
+                $this->lvTabs[] = [SpellList::$brickFile, array(
+                    'data'        => $rows,
+                    'id'          => 'spells-'.($school ? strtolower($schools[$school]) : 'other'),
+                    'name'        => $school ? $schools[$school] : Lang::eqclass('otherSpells'),
+                    'sort'        => ['level', 'name'],
                     'visibleCols' => ['level', 'schools'],
                     'hiddenCols'  => ['skill']
-                );
-                if ($spells->getMatches() > Cfg::get('SQL_LIMIT_DEFAULT'))
-                {
-                    $tab['note']       = sprintf(Util::$filterResultString, '?spells=-15.'.$id);
-                    $tab['_truncated'] = 1;
-                }
-                $this->lvTabs[] = [SpellList::$brickFile, $tab];
-            }
-        }
+                )];
     }
 }
 
