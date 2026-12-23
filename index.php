@@ -29,7 +29,20 @@ switch ($pageCall)
     case 'areatriggers':
     case 'arena-team':
     case 'arena-teams':
+    case 'character-builder':                               // MergedWorlds - tool: character builder for every game
     case 'class':
+    case 'coh-archetype':                                   // COHWOW - City of Heroes archetype
+    case 'coh-archetypes':
+    case 'coh-badge':
+    case 'coh-badges':
+    case 'coh-contact':
+    case 'coh-contacts':
+    case 'coh-enhancement-set':
+    case 'coh-enhancement-sets':
+    case 'coh-mission':
+    case 'coh-missions':
+    case 'coh-villain-group':
+    case 'coh-villain-groups':
     case 'classes':
     case 'currency':
     case 'currencies':
@@ -132,6 +145,9 @@ switch ($pageCall)
         catch (Exception $e)                                // no, apparently not..
         {
             $class = $cleanName.'Page';
+            if (!class_exists($class))                      // MergedWorlds - registered, but its file in pages/ isn't there (yet)
+                (new GenericPage($pageCall))->error();
+
             $classInstance = new $class($pageCall, $pageParam);
 
             if (is_callable([$classInstance, 'display']))

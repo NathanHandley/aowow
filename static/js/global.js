@@ -864,27 +864,13 @@ var PageTemplate = new function()
                 break;
 
             case 1: // Tools
-                // Create "Calculators" group to decrease width used
-                var calculators = [
-                    [, LANG.calculators],
-                    Menu.findItem(mn_tools, [0]), // Talent Calculator
-                    Menu.findItem(mn_tools, [2]), // Hunter Pet Calculator
-                    Menu.findItem(mn_tools, [9]), // ROWOW - Ragnarok Character Builder
-                    Menu.findItem(mn_tools, [3])  // Item Comparison
-                ];
+                // Create "Calculators" group to decrease width used, the other tools beside it (MergedWorlds: by id, was by place)
+                var calcIds     = [14, 0, 2, 9, 3];         // Character Builder, Talent Calculator, Hunter Pet Calculator, Ragnarok Character Builder, Item Comparison
+                var isCalc      = function(item) { return $.inArray(item[MENU_IDX_ID], calcIds) != -1; };
+                var calculators = [[, LANG.calculators]].concat($.grep(mn_tools, isCalc));
 
-                // MoP link
-                if (mn_tools[3][0] == 10) {                 // ROWOW - index 3: the Ragnarok Character Builder is index 2
-                    var tmp = calculators[3];
-                    calculators[3] = Menu.findItem(mn_tools, [10]);
-                    calculators[4] = tmp;
-
-                    Menu.addButtons($buttons, Menu.implode(calculators));
-                    Menu.addButtons($buttons, Menu.implode(mn_tools.slice(4))); // Skip first 4 menu items
-                } else {
-                    Menu.addButtons($buttons, Menu.implode(calculators));
-                    Menu.addButtons($buttons, Menu.implode(mn_tools.slice(4))); // Skip first 4 menu items (ROWOW: was 3, before the Ragnarok Character Builder)
-                }
+                Menu.addButtons($buttons, Menu.implode(calculators));
+                Menu.addButtons($buttons, Menu.implode($.grep(mn_tools, isCalc, true)));
 
                 break;
 
@@ -18148,6 +18134,9 @@ function g_mwBuildItemMenus()
         [1, L.games[1], '?items&filter=eqi=1', wow('eqi=1').concat([[201, L.byClass, null, eq('eqi=1')]])],
         [3, L.games[3], '?items&filter=eqi=3', ro('eqi=3')]
     ];
+
+    if (typeof mn_cohitems != 'undefined' && mn_cohitems.length)          // COHWOW (static/js/coh-menus.js)
+        games.push([5, L.games[5], '?items&filter=eqi=5', copy(mn_cohitems)]);
 
     mn_items.splice.apply(mn_items, [0, mn_items.length].concat(games));  // in place: mn_database holds this array
     mn_items.mwBuilt = true;

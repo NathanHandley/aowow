@@ -203,6 +203,7 @@ class GenericPage
         [SC_JS_FILE,  'js/basic.js'                                                          ],
         [SC_JS_FILE,  'widgets/power.js',        SC_FLAG_NO_TIMESTAMP | SC_FLAG_APPEND_LOCALE],
         [SC_JS_FILE,  'js/locale_%s.js',         SC_FLAG_LOCALIZED                           ],
+        [SC_JS_FILE,  'js/coh-menus.js'                                                      ],  // COHWOW: before global.js, which builds the menus
         [SC_JS_FILE,  'js/global.js'                                                         ],
         [SC_JS_FILE,  'js/locale.js'                                                         ],
         [SC_JS_FILE,  'js/Markup.js'                                                         ],
