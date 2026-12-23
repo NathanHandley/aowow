@@ -12,10 +12,11 @@ if (!defined('AOWOW_REVISION'))
 class CohContacts
 {
     // contact.Alliance => who it talks to. the server refuses only the opposite side
-    private const SIDES = ['hero' => 'Heroes', 'villain' => 'Villains'];
+    private const SIDES     = ['hero' => 'Heroes', 'villain' => 'Villains'];
+    public  const EVERYBODY = 'Heroes and villains';
 
     // task.Type => [one, several]; the others are steps, and ContactIntroduction only sends on to another contact
-    private const KINDS = array(
+    public const KINDS = array(
         'StoryArc'      => ['story arc', 'story arcs'],
         'Mission'       => ['mission',   'missions'],
         'Compound'      => ['task in several steps', 'tasks in several steps'],
@@ -66,14 +67,9 @@ class CohContacts
         foreach ($rows as $id => $r)
         {
             $praetorian = $r['universe'] == 'Praetorian';
-            $r['side']  = $praetorian ? 'Praetorians' : (self::SIDES[strtolower($r['alliance'])] ?? 'Heroes and villains');
+            $r['side']  = $praetorian ? 'Praetorians' : self::side($r['alliance']);
 
-            // a level no character reaches: the contact offers itself to nobody, he has to be known already
-            [$min, $max] = [(int)$r['minLevel'], (int)$r['maxLevel']];
-            if ($min > self::LEVEL_MAX)
-                $min = $max = 0;
-            $r['minLevel']   = $max ? max(1, $min) : 0;
-            $r['maxLevel']   = min(self::LEVEL_MAX, $max);
+            [$r['minLevel'], $r['maxLevel']] = self::levels((int)$r['minLevel'], (int)$r['maxLevel']);
             $r['profession'] = self::plain($r['profession']);
             $r['kinds']      = $tasks[$r['key']] ?? [];
             $r['tasks']      = array_sum($r['kinds']);
@@ -88,6 +84,17 @@ class CohContacts
         return self::$list;
     }
 
+    public static function side(string $alliance) : string
+    {
+        return self::SIDES[strtolower($alliance)] ?? self::EVERYBODY;
+    }
+
+    // the levels as a player has them, [0, 0] without a limit, or for a minimum no character reaches: that one offers itself to nobody
+    public static function levels(int $min, int $max) : array
+    {
+        return $min > self::LEVEL_MAX || !$max ? [0, 0] : [max(1, $min), min(self::LEVEL_MAX, $max)];
+    }
+
     public static function link(int $id) : string
     {
         return '<a href="?coh-contact='.$id.'">'.Util::htmlEscape(self::all()[$id]['name']).'</a>';
@@ -99,13 +106,15 @@ class CohContacts
         return self::plain(self::text($id, 'DescriptionString'));
     }
 
+    public static function isTaskForce(int $id) : bool
+    {
+        return strpos(' '.self::all()[$id]['flags'].' ', ' taskforcecontact ') !== false;
+    }
+
     // the team a task force takes, 0: this contact leads no task force
     public static function taskForceSize(int $id) : int
     {
-        if (strpos(' '.self::all()[$id]['flags'].' ', ' taskforcecontact ') === false)
-            return 0;
-
-        return (int)self::text($id, 'MinTaskForceSize') ?: 8; // BEGIN_TASKFORCE_SIZE of the server's module
+        return self::isTaskForce($id) ? ((int)self::text($id, 'MinTaskForceSize') ?: 8) : 0; // BEGIN_TASKFORCE_SIZE of the server's module
     }
 
     // "2 story arcs, 5 missions"
