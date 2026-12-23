@@ -104,8 +104,16 @@ class CoharchetypePage extends GenericPage
             'hiddenCols' => ['level', 'reagents', 'skill', 'classes', 'school', 'schools'],
             'sort'       => ['cohorder']
         );
+
+        $notes  = [];
+        $sets   = array_values(array_unique(array_column($powers, 'set')));
+        $closed = $category == 'Pool' ? CohArchetypes::closedSets($sets, 'BuyRequires') : CohArchetypes::closedSets($sets, 'SpecializeRequires');
+        if (count($closed) > 1)
+            $notes[] = 'Only one of these sets: '.implode(', ', $closed).'.';
         if ($noSpell)
-            $tab['note'] = 'Without a spell here: '.implode(', ', array_unique($noSpell));
+            $notes[] = 'Without a spell here: '.implode(', ', array_unique($noSpell)).'.';
+        if ($notes)
+            $tab['note'] = implode(' ', $notes);
 
         return [SpellList::$brickFile, $tab];
     }

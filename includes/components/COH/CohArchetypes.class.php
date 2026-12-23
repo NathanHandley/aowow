@@ -69,7 +69,7 @@ class CohArchetypes
     private static function setLevel(string $category) : int
     {
         static $levels = null;
-        $levels ??= DB::World()->selectCol('SELECT `Schedule` AS ARRAY_KEY, MIN(`Level`) FROM mod_cityofheroes_schedule GROUP BY `Schedule`');
+        $levels ??= DB::World()->selectCol('SELECT `Kind` AS ARRAY_KEY, MIN(`Level`) FROM mod_cityofheroes_schedule GROUP BY `Kind`');
 
         return (int)($levels[['Pool' => 'PoolPowerSet', 'Epic' => 'EpicPowerSet'][$category] ?? ''] ?? 1);
     }
@@ -90,7 +90,7 @@ class CohArchetypes
         $spells = DB::Aowow()->selectCol('SELECT `id` AS ARRAY_KEY, `name_loc0` FROM ?_spell WHERE `id` IN (?a)', array_filter(array_column($rows, 'spell')) ?: [0]);
         $names  = [];
         foreach ($rows as $r)
-            $names[$r['power']] = $spells[$r['spell']] ?? str_replace('_', ' ', substr($r['power'], strrpos($r['power'], '.') + 1));
+            $names[strtolower($r['power'])] = $spells[$r['spell']] ?? str_replace('_', ' ', substr($r['power'], strrpos($r['power'], '.') + 1));
 
         $out = [];
         foreach ($rows as $r)
@@ -104,7 +104,7 @@ class CohArchetypes
                 $r['level'] = max($r['level'], self::setLevel($r['cat']), isset($later[$r['set']]) ? $later[$r['set']] + 1 : 0);
 
             $r['patron'] = strpos($r['requires'], 'Patron Owned?') !== false;
-            $r['name']   = $names[$r['power']];
+            $r['name']   = $names[strtolower($r['power'])];
             $r['needs']  = self::needs($r, $names);
             $out[] = $r;
         }
@@ -112,19 +112,33 @@ class CohArchetypes
         return $out;
     }
 
-    // what has to be there first, in words: only the forms the data has
+    // the sets of which one closes the others (powerset.BuyRequires for pools, SpecializeRequires for the Arachnos branches), for the note under a tab
+    public static function closedSets(array $sets, string $column) : array
+    {
+        $rows = DB::World()->selectCol('SELECT `PowerSet` FROM mod_cityofheroes_powerset WHERE `PowerSet` IN (?a) AND ?# LIKE "% !"', $sets ?: [''], $column);
+
+        return array_map([self::class, 'setName'], $rows);
+    }
+
+    // what has to be there first, in words: only the forms the data has. it writes one name in upper and lower case
     private static function needs(array $power, array $powerNames) : string
     {
         $set = preg_quote($power['set'], '/');
-        preg_match_all('/(?<=^|\s)'.$set.'\.(\w+)(?! !)(?=\s|$)/', $power['requires'], $m);
-        $names = array_map(fn($n) => $powerNames[$power['set'].'.'.$n] ?? str_replace('_', ' ', $n), array_unique($m[1]));
+        preg_match_all('/(?<=^|\s)'.$set.'\.(\w+)(?! !)(?=\s|$)/i', $power['requires'], $m);
+        $names = [];
+        foreach ($m[1] as $n)
+            $names[strtolower($n)] ??= $powerNames[strtolower($power['set'].'.'.$n)] ?? str_replace('_', ' ', $n);
+        $names = array_values($names);
         if (!$names)
             return '';
         if (count($names) == 1)
             return $names[0];
 
-        // "A B && A C && || B C && ||": two of them; "A B ||": one of them
-        return (strpos($power['requires'], $m[0][0].' '.$m[0][1].' &&') !== false ? 'Two' : 'One').' of: '.implode(', ', $names);
+        // "A B ||": one of them; "A B && A C && || B C && ||": two of them; "A && B &&": both
+        if (strpos($power['requires'], $m[0][0].' '.$m[0][1].' ||') !== false)
+            return 'One of: '.implode(', ', $names);
+
+        return count($names) == 2 ? implode(' and ', $names) : 'Two of: '.implode(', ', $names);
     }
 }
 
