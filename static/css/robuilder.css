@@ -69,6 +69,15 @@
 .rb-points {
     margin-top: 6px;
     font-weight: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rb-tier {
+    margin-left: 10px;
+    font-size: 11px;
+    font-weight: normal;
 }
 
 .rb-note {

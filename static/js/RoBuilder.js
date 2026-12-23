@@ -16,7 +16,6 @@ var
     rb_skillIdsByKey = {},
     rb_changesByFrom = {},
     rb_treeIdsByJob  = {},
-    rb_message       = '',
     rb_el            = {};
 
 var RB_STATS  = ['STR', 'AGI', 'VIT', 'INT', 'DEX', 'LUK'];
@@ -958,20 +957,14 @@ function rb_drawSkills() {
     $WH.ae(pts, $WH.ct('Skill points: ' + (total - spent) + ' left of ' + total));
     $WH.ae(div, pts);
 
+    // in the points' own line: nothing above the skills may come or go with a click on one of them, it would move the buttons
     var tierErr = rb_tierCheck(s.skills);
     if (tierErr) {
-        var e = $WH.ce('div');
-        e.className = 'rb-points q10';
+        var e = $WH.ce('span');
+        e.className = 'rb-tier q10';
+        e.title = tierErr;
         $WH.ae(e, $WH.ct(tierErr));
-        $WH.ae(div, e);
-    }
-
-    if (rb_message) {
-        var m = $WH.ce('div');
-        m.className = 'rb-points q10';
-        $WH.ae(m, $WH.ct(rb_message));
-        $WH.ae(div, m);
-        rb_message = '';
+        $WH.ae(pts, e);
     }
 
     // one group per job of the path: the skills its tree adds, by the job whose own tree has them
@@ -1072,14 +1065,14 @@ function rb_skillRow(e) {
     var minus = rb_action('\u2212', function(ev) {
         ev = $WH.$E(ev);
         rb_changeSkill(skillId, ev.shiftKey ? -99 : -1);
-    }, remErr || 'Lower');
+    }, level ? remErr || 'Lower' : '');
     minus.className = 'rb-btn' + (remErr ? ' rb-off' : '');
     $WH.ae(info, minus);
 
     var plus = rb_action('+', function(ev) {
         ev = $WH.$E(ev);
         rb_changeSkill(skillId, ev.shiftKey ? 99 : 1);
-    }, addErr || 'Raise');
+    }, level < e[1] ? addErr || 'Raise' : '');
     plus.className = 'rb-btn' + (addErr ? ' rb-off' : '');
     $WH.ae(info, plus);
 
@@ -1111,31 +1104,26 @@ function rb_skillRow(e) {
     return row;
 }
 
-// raises or lowers a skill by up to |delta| levels, one level at a time while the rules allow it
+// raises or lowers a skill by up to |delta| levels, one level at a time while the rules allow it (why they don't is in the button's tooltip)
 function rb_changeSkill(skillId, delta) {
-    var s = rb_state, err = null, moved = 0;
+    var s = rb_state;
 
     while (delta > 0) {
-        if (err = rb_canAdd(skillId))
+        if (rb_canAdd(skillId))
             break;
         s.skills[skillId] = (s.skills[skillId] || 0) + 1;
         delta--;
-        moved++;
     }
 
     while (delta < 0) {
-        if (err = rb_canRemove(skillId))
+        if (rb_canRemove(skillId))
             break;
         if (s.skills[skillId] > 1)
             s.skills[skillId]--;
         else
             delete s.skills[skillId];
         delta++;
-        moved++;
     }
-
-    if (!moved && err)
-        rb_message = rb_skillName(skillId) + ': ' + err;
 
     rb_refresh();
 }
