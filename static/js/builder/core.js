@@ -243,7 +243,9 @@ MWB.number = function(text, from, to) {
 };
 
 MWB.readHash = function() {
-    var text = location.hash ? decodeURIComponent(location.hash.substr(1)) : '';
+    var text = location.hash.substr(1);
+    try { text = decodeURIComponent(text); }
+    catch (e) { text = '?'; }                               // a broken % in it: a link of an unknown kind
     if (!text || text == MWB.hash)
         return false;
 

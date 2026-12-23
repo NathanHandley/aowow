@@ -135,6 +135,8 @@ MWB.drawStats = function() {
     });
     section(g_builder.points);
     table(rows);
+    if (rows.some(function(r) { return r[2]; }))
+        lines([g_builder.overspent], 'mwb-note q10');
 
     var base = b.classes[0] ? MWB.stats.base() : [];
     if (base.length) {

@@ -90,6 +90,7 @@ return array(
     'nothingYet'      => "Choose a class and its numbers appear here.",
     'bonusShort'      => "Bonus",
     'points'          => "Points spent",
+    'overspent'       => "More is spent than these levels give. Take points back or raise the level.",
     'roStats'         => "%s status points",
     'roSkills'        => "%s skill points",
     'baseStats'       => "%s %s, without gear or buffs",
