@@ -229,6 +229,46 @@ class Game
     }
     // ROWOW end
 
+    // COHWOW begin - City of Heroes content as the MergedWorlds converter numbers it (CityOfHeroes\ConfigurationCityOfHeroes.cs:
+    // COH_DBCID_MAP_ID, COH_DBCID_AREATABLE_ID, COH_SQL_CREATURETEMPLATE_ENTRY and _ENTRY_2, COH_SQL_ITEM_TEMPLATE_ENTRY).  The creatures
+    // are in two blocks: mod-vanilla-naxxramas has 250000-250097.  sqlgen/cityofheroes sorts the zones into the categories
+    public const COH_AREA_MIN           = 13000;
+    public const COH_AREA_MAX           = 15999;
+    public const COH_CREATURE_ID_RANGES = [[200000, 249999], [251000, 299999]];
+    public const COH_ITEM_ID_MIN        = 240000;
+    public const COH_ITEM_ID_MAX        = 999999;
+    public const COH_ZONE_CAT_HERO      = 3901;             // not Map.dbc ids; the names: Lang::coh('zoneCats'), static/js/coh-menus.js
+    public const COH_ZONE_CAT_VILLAIN   = 3902;
+    public const COH_ZONE_CAT_PRAETORIA = 3903;
+    public const COH_ZONE_CAT_SHARED    = 3904;
+    public const COH_ZONE_CAT_EVENT     = 3905;
+    public const COH_ZONE_CAT_MISSION   = 3906;             // never listed, only reached by links
+
+    public static function cohFilterZones() : array
+    {
+        static $zones = null;
+        if ($zones === null)
+            $zones = DB::Aowow()->selectCol('SELECT `id` AS ARRAY_KEY, `name_loc0` FROM ?_zones WHERE `id` BETWEEN ?d AND ?d AND `parentArea` = 0 AND (`cuFlags` & ?d) = 0 ORDER BY `name_loc0`, `id`',
+                self::COH_AREA_MIN, self::COH_AREA_MAX, CUSTOM_EXCLUDE_FOR_LISTVIEW);
+
+        return $zones;
+    }
+
+    public static function isCohCreature(int $id) : bool
+    {
+        foreach (self::COH_CREATURE_ID_RANGES as [$min, $max])
+            if ($id >= $min && $id <= $max)
+                return true;
+
+        return false;
+    }
+
+    public static function isCohItem(int $id) : bool
+    {
+        return $id >= self::COH_ITEM_ID_MIN && $id <= self::COH_ITEM_ID_MAX;
+    }
+    // COHWOW end
+
     public static function eqFilterFactions() : array
     {
         static $factions = null;
