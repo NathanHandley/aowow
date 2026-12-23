@@ -3,6 +3,8 @@
 if (!defined('AOWOW_REVISION'))
     die('illegal access');
 
+require_once 'includes/components/COH/CohContacts.class.php';
+
 
 // menuId 4: NPC      g_initPath()
 //  tabId 0: Database g_initHeader()
@@ -214,6 +216,10 @@ class NpcPage extends GenericPage
 
             $this->cohDrops = CityOfHeroes::dropSummary($cohVillain, min($cohLevels), max($cohLevels));
         }
+
+        // COHWOW - a contact: its own page has the tasks
+        if (Game::isCohCreature($this->typeId) && ($cohContact = CohContacts::all()[$this->typeId] ?? null))
+            $infobox[] = '[url=?coh-contact='.$this->typeId.']City of Heroes contact[/url]'.($cohContact['tasks'] ? Lang::main('colon').Lang::nf($cohContact['tasks']).' '.($cohContact['tasks'] == 1 ? 'task' : 'tasks') : '');
 
         if (CityOfHeroes::hasShop($this->typeId) && !CityOfHeroes::sells($this->typeId))
             $infobox[] = 'Shop'.Lang::main('colon').'buys from you, sells nothing';
