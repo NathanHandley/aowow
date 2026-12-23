@@ -269,6 +269,27 @@ class Game
     }
     // COHWOW end
 
+    // MergedWorlds: the last id of each type that Warcraft itself has; what is above it, of whichever world, is unknown to other Warcraft
+    // sites.  Types not named here are Warcraft's own
+    private const WOW_LAST_IDS = array(
+        Type::NPC         => 44999,
+        Type::OBJECT      => 269999,
+        Type::ITEM        => 56806,
+        Type::QUEST       => 29999,
+        Type::SPELL       => 80864,
+        Type::ZONE        => 5099,
+        Type::FACTION     => 1199,
+        Type::ACHIEVEMENT => 4999,
+        Type::CHR_RACE    => 99,
+        Type::SKILL       => 809,
+        Type::SOUND       => 21999
+    );
+
+    public static function isWarcraftId(int $type, int $id) : bool
+    {
+        return $id <= (self::WOW_LAST_IDS[$type] ?? $id);
+    }
+
     public static function eqFilterFactions() : array
     {
         static $factions = null;
