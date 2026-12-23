@@ -95,10 +95,12 @@ var mn_coharchetypes = [];
             }
 })();
 
-// Database > City of Heroes Contacts
-if (typeof mn_database != 'undefined')
-    for (var i = 0; i < mn_database.length; ++i)
-        if (mn_database[i][0] === 4) {                      // behind the NPCs
-            mn_database.splice(i + 1, 0, [108, 'City of Heroes Contacts', '?coh-contacts']);
-            break;
-        }
+// Database > City of Heroes Contacts, City of Heroes Missions
+(function() {
+    if (typeof mn_database != 'undefined')
+        for (var i = 0; i < mn_database.length; ++i)
+            if (mn_database[i][0] === 4) {                  // behind the NPCs
+                mn_database.splice(i + 1, 0, [108, 'City of Heroes Contacts', '?coh-contacts'], [109, 'City of Heroes Missions', '?coh-missions']);
+                break;
+            }
+})();

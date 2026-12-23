@@ -4,6 +4,7 @@ if (!defined('AOWOW_REVISION'))
     die('illegal access');
 
 require_once 'includes/components/COH/CohContacts.class.php';
+require_once 'includes/components/COH/CohMissions.class.php';
 
 
 // COHWOW - one contact of City of Heroes: ?coh-contact=<creature id>
@@ -74,6 +75,9 @@ class CohcontactPage extends GenericPage
         }
 
         $this->extraHTML = $h;
+
+        if ($c['tasks'])
+            $this->lvTabs[] = CohMissions::listTab('tasks', 'Tasks', $this->contactId);
     }
 }
 
