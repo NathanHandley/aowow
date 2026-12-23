@@ -8,7 +8,7 @@ if (!defined('AOWOW_REVISION'))
 
     Listed is what the game's own badge window can show: badges that count, have a title and aren't internal bookkeeping.  A badge is earned by its
     Requires, an expression in postfix order; "visits.<Name>" is a marker (mod_cityofheroes_task_volume) or a history plaque (mod_cityofheroes_plaque),
-    "<Badge> owned?" another badge, and "0" never holds: such a badge is handed out by a mission, an event or a script.
+    "<Badge> owned?" another badge ("owned? !": it must not be there), and "0" never holds: such a badge is handed out by a mission, an event or a script.
     The site is enUS only (as the EQWOW additions), so the texts live here.
 */
 class CohBadges
@@ -99,7 +99,7 @@ class CohBadges
     public static function needs(array $badge) : array
     {
         $out = [];
-        if (preg_match_all('/(\S+) owned\?/', $badge['requires'], $m))
+        if (preg_match_all('/(\S+) owned\?(?! !)/', $badge['requires'], $m))
             foreach (array_unique($m[1]) as $name)
                 if (($id = self::$byName[strtolower($name)] ?? 0) && $id != $badge['id'])
                     $out[] = $id;
@@ -194,8 +194,10 @@ class CohBadges
             foreach ($sets as $set)
             {
                 $choice = [];
+                $others = false;                            // what the list can give besides, without a name here
                 foreach (DB::World()->select('SELECT `PowerName` AS `p`, `Level` AS `n` FROM mod_cityofheroes_item_set WHERE `ItemSetName` = ? AND `Weight` > 0 ORDER BY `Position`', $set) as $e)
                 {
+                    $known = count($choice);
                     if (stripos($e['p'], 'Salvage:') === 0)
                     {
                         if ($item = DB::World()->selectRow('SELECT s.`ItemID` AS `id`, i.`name`, i.`Quality` AS `q` FROM mod_cityofheroes_salvage s JOIN item_template i ON i.`entry` = s.`ItemID` WHERE s.`SalvageName` = ?', substr($e['p'], 8)))
@@ -204,10 +206,11 @@ class CohBadges
                     else if ($spell = DB::World()->selectCell('SELECT MIN(IF(`SpellID`, `SpellID`, `PulseSpellID`)) FROM mod_cityofheroes_archetype_power WHERE `PowerName` = ? AND `SpellID` + `PulseSpellID` > 0', $e['p']))
                         if ($name = SpellList::getName($spell))
                             $choice[] = 'Power: <a href="?spell='.$spell.'">'.Util::htmlEscape($name).'</a>';
+                    $others = $others || $known == count($choice);
                 }
 
                 if ($choice)
-                    $out[] = (count($choice) > 1 ? 'One of: ' : '').implode(', ', $choice);
+                    $out[] = (count($choice) > 1 || $others ? 'One of: ' : '').implode(', ', $choice).($others ? ', or something else' : '');
             }
         }
 
