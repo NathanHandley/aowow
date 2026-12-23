@@ -55,3 +55,19 @@ var mn_cohitems = [];
         LANG.fiitems.cohcategory     = 'Kind of item';
     }
 })();
+
+// Database > City of Heroes Badges: CohBadges::CATEGORIES (includes/components/COH/CohBadges.class.php)
+var mn_cohbadges = [];
+
+(function() {
+    var kinds = ['Exploration', 'History', 'Accomplishment', 'Achievement', 'Accolade', 'Gladiator', 'Veteran', 'PvP', 'Invention', 'Defeat', 'Event', 'Ouroboros', 'Consignment', 'Day Job', 'Architect'];
+    for (var i = 0; i < kinds.length; ++i)
+        mn_cohbadges.push([i + 1, kinds[i], '?coh-badges=' + (i + 1)]);
+
+    if (typeof mn_database != 'undefined')
+        for (var j = 0; j < mn_database.length; ++j)
+            if (mn_database[j][0] === 9) {                  // behind Warcraft's achievements
+                mn_database.splice(j + 1, 0, [106, 'City of Heroes Badges', '?coh-badges', mn_cohbadges]);
+                break;
+            }
+})();
