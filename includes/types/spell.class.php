@@ -98,7 +98,7 @@ class SpellList extends BaseType
                         's'   => [['src', 'sr', 'ic', 'ica']],  //  6: Type::SPELL
                         'ic'  => ['j' => ['?_icons ic  ON ic.id  = s.iconId',    true], 's' => ', ic.name AS iconString'],
                         'ica' => ['j' => ['?_icons ica ON ica.id = s.iconIdAlt', true], 's' => ', ica.name AS iconStringAlt'],
-                        'sr'  => ['j' => ['?_spellrange sr ON sr.id = s.rangeId'], 's' => ', sr.rangeMinHostile, sr.rangeMinFriend, sr.rangeMaxHostile, sr.rangeMaxFriend, sr.name_loc0 AS rangeText_loc0, sr.name_loc2 AS rangeText_loc2, sr.name_loc3 AS rangeText_loc3, sr.name_loc4 AS rangeText_loc4, sr.name_loc6 AS rangeText_loc6, sr.name_loc8 AS rangeText_loc8'],
+                        'sr'  => ['j' => ['?_spellrange sr ON sr.id = s.rangeId', true], 's' => ', sr.rangeMinHostile, sr.rangeMinFriend, sr.rangeMaxHostile, sr.rangeMaxFriend, sr.name_loc0 AS rangeText_loc0, sr.name_loc2 AS rangeText_loc2, sr.name_loc3 AS rangeText_loc3, sr.name_loc4 AS rangeText_loc4, sr.name_loc6 AS rangeText_loc6, sr.name_loc8 AS rangeText_loc8'],
                         'src' => ['j' => ['?_source src ON type = 6 AND typeId = s.id', true], 's' => ', moreType, moreTypeId, moreZoneId, moreMask, src1, src2, src3, src4, src5, src6, src7, src8, src9, src10, src11, src12, src13, src14, src15, src16, src17, src18, src19, src20, src21, src22, src23, src24']
                     );
 
@@ -931,7 +931,15 @@ class SpellList extends BaseType
         }
 
         // there should not be any letters without a leading $
-        return eval('return '.$formula.';');
+        // MergedWorlds: but there are where a formula stands in another one that was already replaced by words ("0.14*AP*0.5"): shown as it is
+        try
+        {
+            return eval('return '.$formula.';');
+        }
+        catch (\Error $e)
+        {
+            return $formula;
+        }
     }
 
     // description-, buff-parsing component
@@ -1741,8 +1749,9 @@ class SpellList extends BaseType
                         $curPart++;
 
                     // previously there was no condition -> last else
+                    // MergedWorlds: also behind a stray $, as in Slice and Dice's $?s56810[${3}]$[${0}]
                     if ($condBrktCnt == 1)
-                        if (($curPart && ($curPart % 2)) && (!isset($condParts[$curPart - 1]) || empty(trim($condParts[$curPart - 1]))))
+                        if (($curPart && ($curPart % 2)) && (!isset($condParts[$curPart - 1]) || empty(trim($condParts[$curPart - 1], "$ \t\r\n"))))
                             $isLastElse = true;
 
                     if (empty($condParts[$curPart]))
