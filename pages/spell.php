@@ -1474,105 +1474,13 @@ class SpellPage extends GenericPage
         return [$enhanced, $reagentResult];
     }
 
-    private function createScalingData() : array            // calculation mostly like seen in TC
+    // MergedWorlds: attack power only. Spell power makes a spell a percentage stronger instead of adding a share of itself, so there is no
+    // coefficient to show for it
+    private function createScalingData() : array
     {
-        $scaling = ['directSP' => 0, 'dotSP' => 0, 'directAP' => 0, 'dotAP' =>  0];
-        $pMask   = $this->subject->periodicEffectsMask();
-        $allDoTs = true;
+        $scaling = DB::World()->selectRow('SELECT `ap_bonus` AS `directAP`, `ap_dot_bonus` AS `dotAP` FROM spell_bonus_data WHERE `entry` = ?d', $this->firstRank);
 
-        for ($i = 1; $i <= MAX_SPELL_EFFECTS; $i++)          // EQWOW - MergedWorlds extended-effects
-        {
-            if (!$this->subject->getField('effect'.$i.'Id'))
-                continue;
-
-            if ($pMask & 1 << ($i - 1))
-            {
-                $scaling['dotSP'] = $this->subject->getField('effect'.$i.'BonusMultiplier');
-                continue;
-            }
-            else
-                $scaling['directSP'] = $this->subject->getField('effect'.$i.'BonusMultiplier');
-
-            $allDoTs = false;
-        }
-
-        if ($s = DB::World()->selectRow('SELECT `direct_bonus` AS `directSP`, `dot_bonus` AS `dotSP`, `ap_bonus` AS `directAP`, `ap_dot_bonus` AS `dotAP` FROM spell_bonus_data WHERE `entry` = ?d', $this->firstRank))
-            $scaling = $s;
-
-        if (!$this->subject->isDamagingSpell() && !$this->subject->isHealingSpell())
-            return array_filter($scaling, fn($x) => $x > 0);
-
-        // only calculate for class/pet spells
-        if (!in_array($this->subject->getField('typeCat'), [-2, -3, -7, 7]))
-            return array_filter($scaling, fn($x) => $x > 0);
-
-        if ($this->subject->getField('damageClass') == SPELL_DAMAGE_CLASS_NONE)
-            return array_filter($scaling, fn($x) => $x > 0);
-
-        foreach ($scaling as $k => $v)
-        {
-            // recalculate if spell_bonus_data says so
-            if ($v != -1)
-                continue;
-
-            // no known calculation for physical abilities
-            if ($k == 'directAP' || $k == 'dotAP')
-                continue;
-
-            // dont use spellPower to scale physical Abilities
-            if ($this->subject->getField('schoolMask') == (1 << SPELL_SCHOOL_NORMAL) && ($k == 'directSP' || $k == 'dotSP'))
-                continue;
-
-            $isDOT = false;
-            if ($k == 'dotSP' || $k == 'dotAP')
-            {
-                if ($pMask)
-                    $isDOT = true;
-                else
-                    continue;
-            }
-            else if ($allDoTs)                              // if all used effects are periodic, dont calculate direct component
-                continue;
-
-            // Damage over Time spells bonus calculation
-            $dotFactor = 1.0;
-            if ($isDOT)
-            {
-                $dotDuration = $this->subject->getField('duration');
-                // 200% limit
-                if ($dotDuration > 0)
-                {
-                    if ($dotDuration > 30000)
-                        $dotDuration = 30000;
-                    if (!$this->subject->isChanneledSpell())
-                        $dotFactor = $dotDuration / 15000;
-                }
-            }
-
-            // Distribute Damage over multiple effects, reduce by AoE
-            $castingTime = $this->subject->getCastingTimeForBonus($isDOT);
-
-            // 50% for damage and healing spells for leech spells from damage bonus and 0% from healing
-            for ($j = 1; $j <= MAX_SPELL_EFFECTS; ++$j)          // EQWOW - MergedWorlds extended-effects
-            {
-                if ($this->subject->getField('effectId'.$j) == SPELL_EFFECT_HEALTH_LEECH || $this->subject->getField('effect'.$j.'AuraId') == SPELL_AURA_PERIODIC_LEECH)
-                {
-                    $castingTime /= 2;
-                    break;
-                }
-            }
-
-            if ($this->subject->isHealingSpell())
-                $castingTime *= 1.88;
-
-            // SPELL_SCHOOL_MASK_NORMAL
-            if ($this->subject->getField('schoolMask') != (1 << SPELL_SCHOOL_NORMAL))
-                $scaling[$k] = ($castingTime / 3500.0) * $dotFactor;
-            else
-                $scaling[$k] = 0;                           // would be 1 ($dotFactor), but we dont want it to be displayed
-        }
-
-        return array_filter($scaling, fn($x) => $x > 0);
+        return array_filter($scaling ?: [], fn($x) => $x > 0);
     }
 
     private function createRequiredItems() : string

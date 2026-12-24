@@ -265,6 +265,12 @@ CLISetup::registerSetup("sql", new class extends SetupScript
             DB::Aowow()->query('INSERT IGNORE INTO ?_spell VALUES (?a)', array_map('array_values', array_values($spells)));
         }
 
+        // MergedWorlds: spell power makes a spell a percentage stronger, so the converter's last line in Spell.dbc, "Spell power coefficient: 85.7% (Frost)",
+        // says nothing here. Only the site drops it (the game's addon reads the school from it), with the empty line before it. Everything that shows a
+        // spell's text reads this table: tooltips, items, sets, glyphs, the talent files and the search
+        $nLines = DB::Aowow()->query('UPDATE ?_spell SET `description_loc0` = REGEXP_REPLACE(`description_loc0`, "[[:space:]]*Spell power coefficient:[^\\r\\n]*", "") WHERE `description_loc0` LIKE "%Spell power coefficient:%"');
+        CLI::write('[spell] - '.$nLines.' spells without their spell power coefficient', CLI::LOG_BLANK);
+
         // EQWOW - MergedWorlds extended-effects
         $this->applyExtendedEffects();
 
