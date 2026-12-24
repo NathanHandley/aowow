@@ -271,6 +271,13 @@ CLISetup::registerSetup("sql", new class extends SetupScript
         $nLines = DB::Aowow()->query('UPDATE ?_spell SET `description_loc0` = REGEXP_REPLACE(`description_loc0`, "[[:space:]]*Spell power coefficient:[^\\r\\n]*", "") WHERE `description_loc0` LIKE "%Spell power coefficient:%"');
         CLI::write('[spell] - '.$nLines.' spells without their spell power coefficient', CLI::LOG_BLANK);
 
+        // MergedWorlds: five of the Paladin's spells have that share of spell power inside their numbers, "${$m1+0.15*$SPH+0.15*$AP}": only attack power stays.
+        // The same five as PALADIN_TEXTS in the client's FrameXML\MWSpellPower.lua. Seals and judgements keep it, the server counts them as before
+        $nLines = 0;
+        foreach (['Causes ${$m1+0.15*$SPH', 'strikes an enemy for ${$m1+0.15*$SPH', 'in all directions, causing ${$m1+0.07*$SPH', 'holy shield at the enemy, dealing ${$m1+0.07*$SPH', 'beneath the Paladin, doing ${8*($m1+0.04*$SPH'] as $text)
+            $nLines += DB::Aowow()->query('UPDATE ?_spell SET `description_loc0` = REPLACE(`description_loc0`, ?, "") WHERE `description_loc0` LIKE ?', substr($text, strrpos($text, '+')), '%'.$text.'%');
+        CLI::write('[spell] - '.$nLines.' Paladin spells without spell power in their numbers', CLI::LOG_BLANK);
+
         // EQWOW - MergedWorlds extended-effects
         $this->applyExtendedEffects();
 
